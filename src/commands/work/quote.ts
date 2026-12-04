@@ -17,12 +17,15 @@
 import { quoteApi } from "../../yahoo/quote";
 import { outputQuote } from "../outputs/quote";
 
-export type StockQuote = Record<string, string>;
+export type StockQuote = {
+  quote: string | undefined;
+  error: string | undefined;
+};
 
 export const findQuotesForSymbols = async function (
   symbols: ReadonlyArray<string>,
-): Promise<StockQuote> {
-  const resolved: StockQuote = {};
+): Promise<Record<string, StockQuote>> {
+  const resolved: Record<string, StockQuote> = {};
   if (symbols.length <= 0) {
     return resolved;
   }
@@ -30,9 +33,15 @@ export const findQuotesForSymbols = async function (
   return quoteApi(symbols).then((response) => {
     for (const res of response) {
       if (res.error) {
-        resolved[res.symbol] = res.error;
+        resolved[res.symbol] = {
+          quote: undefined,
+          error: res.error,
+        };
       } else if (res.quote) {
-        resolved[res.symbol] = outputQuote(res.quote);
+        resolved[res.symbol] = {
+          error: undefined,
+          quote: outputQuote(res.quote),
+        };
       }
     }
 

@@ -2,17 +2,20 @@ import { recommendApi } from "../../yahoo/recommend";
 import { findQuotesForSymbols } from "./quote";
 import { bold } from "../../bot/discord/format";
 
-export type StockRecommendation = Record<string, string>;
+export type StockRecommendation = {
+  recommendation: string | undefined;
+  error: string | undefined;
+};
 
 export const lookupRecommendations = async function (
   symbolList: ReadonlyArray<string>,
-): Promise<StockRecommendation> {
+): Promise<Record<string, StockRecommendation>> {
   if (symbolList.length <= 0) {
     return {};
   }
 
   return recommendApi(symbolList).then(async (results) => {
-    const errors: StockRecommendation = {};
+    const errors: Record<string, string> = {};
     const symbolResolvers = [];
     for (const res of results.data) {
       if (res.recommendations.length > 0) {
@@ -33,7 +36,7 @@ export const lookupRecommendations = async function (
     }
 
     return Promise.all(symbolResolvers).then((results) => {
-      const quotes: StockRecommendation = {};
+      const quotes: Record<string, StockRecommendation> = {};
 
       // For lookup
       for (const pairing of results) {
@@ -41,15 +44,28 @@ export const lookupRecommendations = async function (
         const { symbol, recs } = pairing;
         for (const recSymbol of Object.keys(recs)) {
           // For rec symbol, attach OG, like MSFT found rec AAPL
-          const outputText = recs[recSymbol];
-          const messageSymbol = `${bold(symbol)} recommends similar ticker =>`;
-          quotes[recSymbol] = `${messageSymbol}${outputText}`;
+          const quote = recs[recSymbol];
+          if (quote.error) {
+            quotes[recSymbol] = {
+              recommendation: undefined,
+              error: quote.error,
+            };
+          } else {
+            const messageSymbol = `${bold(symbol)} recommends similar ticker =>`;
+            quotes[recSymbol] = {
+              error: undefined,
+              recommendation: `${messageSymbol}${quote.quote}`,
+            };
+          }
         }
       }
 
       // Then, for any lookup errors, replace the text with the error text
       for (const key of Object.keys(errors)) {
-        quotes[key] = errors[key];
+        quotes[key] = {
+          recommendation: undefined,
+          error: errors[key],
+        };
       }
 
       return quotes;

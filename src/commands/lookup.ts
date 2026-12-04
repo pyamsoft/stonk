@@ -24,6 +24,7 @@ import { BotConfig } from "../config";
 import { SymbolCommand } from "./symbol";
 import { findQuotesForSymbols } from "./work/quote";
 import { lookupSymbolForName } from "./work/lookup";
+import { parseMixedResultToSendableMessage } from "./parsers.ts";
 
 const TAG = "LookupHandler";
 const logger = newLogger(TAG);
@@ -75,7 +76,7 @@ export const LookupHandler: MessageHandler = {
 
     return lookupSymbolForName(Object.keys(queryMap), (symbols) =>
       findQuotesForSymbols(symbols),
-    )
+    ).then(quotes => parseMixedResultToSendableMessage(symbols, quotes))
       .then((quotes) => messageHandlerOutput(quotes))
       .catch((e) => {
         logger.error(e, "Error getting lookup");

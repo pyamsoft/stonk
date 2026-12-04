@@ -1,9 +1,12 @@
 import { lookupApi } from "../../yahoo/lookup";
+import { StockQuote } from "./quote.ts";
 
 export const lookupSymbolForName = function (
   queryList: ReadonlyArray<string>,
-  process: (symbols: ReadonlyArray<string>) => Promise<Record<string, string>>,
-) {
+  process: (
+    symbols: ReadonlyArray<string>,
+  ) => Promise<Record<string, StockQuote>>,
+): Promise<Record<string, StockQuote>> {
   const apiList = queryList.map((q) => lookupApi(q));
   return Promise.all(apiList).then((results) => {
     const errors: Record<string, string> = {};
@@ -20,7 +23,12 @@ export const lookupSymbolForName = function (
 
     return process(symbols).then((quotes) => {
       for (const key of Object.keys(errors)) {
-        quotes[key] = errors[key];
+        const err = errors[key];
+        if (err) {
+          const q = quotes[key];
+          q.quote = undefined;
+          q.error = err;
+        }
       }
 
       return quotes;

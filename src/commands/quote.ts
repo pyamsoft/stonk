@@ -25,6 +25,7 @@ import { SymbolCommand } from "./symbol";
 import { findQuotesForSymbols } from "./work/quote";
 import { lookupRecommendations } from "./work/recommend";
 import { performCompanyReview } from "./work/review";
+import { parseMixedResultToSendableMessage } from "./parsers";
 
 const TAG = "QuoteHandler";
 const logger = newLogger(TAG);
@@ -145,30 +146,12 @@ export const QuoteHandler: MessageHandler = {
           ...quoteResults,
         };
 
-        // Order by input order when possible
-        const used = new Set<string>();
-        const allResults: Record<string, string> = {};
+        const parsed = parseMixedResultToSendableMessage(
+          quoteSymbols,
+          combinedResults,
+        );
 
-        // Once to use everything in order
-        for (const symbol of quoteSymbols) {
-          const result = combinedResults[symbol];
-          if (result) {
-            allResults[symbol] = result;
-            used.add(symbol);
-          }
-        }
-
-        // Again to add any "unused"
-        for (const symbol of Object.keys(combinedResults)) {
-          if (!used.has(symbol)) {
-            const result = combinedResults[symbol];
-            if (result) {
-              allResults[symbol] = result;
-            }
-          }
-        }
-
-        return messageHandlerOutput(allResults);
+        return messageHandlerOutput(parsed);
       })
       .catch((e) => {
         logger.error(e, "Error getting quotes");
