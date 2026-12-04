@@ -77,7 +77,11 @@ main() {
   fi
 
   # Wait for finish
+  _log "Waiting for PIDs to exit: %s %s" "${__bot_pid}" "${__opencode_pid}"
   wait "${__bot_pid}" "${__opencode_pid}"
 
   return 0
 }
+
+main "$@"
+exit "$?"
