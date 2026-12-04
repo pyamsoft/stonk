@@ -25,13 +25,34 @@ _elog() {
 }
 
 _run_opencode() {
-  opencode serve --hostname 127.0.0.1 --port 4096 >/rw-work/opencode-server &
+  _oc="/rw-work/opencode"
+  mkdir -p "${_oc}/data"
+  mkdir -p "${_oc}/state"
+  mkdir -p "${_oc}/cache"
+  mkdir -p "${_oc}/config"
+
+  XDG_DATA_HOME="${_oc}/data" \
+    XDG_STATE_HOME="${_oc}/state" \
+    XDG_CACHE_HOME="${_oc}/cache" \
+    XDG_CONFIG_HOME="${_oc}/config" \
+    opencode serve --hostname 127.0.0.1 --port 4096 >"${_oc}/pid" &
   __opencode_pid="$!"
+
+  unset _oc
+  return 0
 }
 
 _run_bot() {
-  pnpm prod >/rw-work/bot-session &
+  _bot="/rw-work/bot"
+  mkdir -p "${_bot}"
+
+  pnpm prod >"${_bot}/pid" &
   __bot_pid="$!"
+
+  unset _bot
+  return 0
+
+  return 0
 }
 
 _cleanup() {
