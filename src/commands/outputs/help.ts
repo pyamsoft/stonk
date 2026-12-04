@@ -21,44 +21,35 @@ import { codeBlock } from "../../bot/discord/format";
 export const outputHelpText = function (config: BotConfig): string {
   const { prefix } = config;
 
-  const p = function (text: string): string {
+  const symbol = function (text: string): string {
     return `${prefix}${text}`;
   };
 
-  const lk = function (text: string): string {
+  const lookup = function (text: string): string {
     return `${prefix}${prefix}${text}`;
-  };
-
-  const rec = function (text: string): string {
-    return `${prefix}${prefix}${prefix}${text}`;
   };
 
   return codeBlock(`
 Beep Boop. (${packageJson.version})
 
 [COMMANDS]
-${p("                       This help")}
-${lk("                      This help")}
-${rec("                     This help")}
-${p("SYMBOL...              Price quote for <SYMBOL>")}
-${lk("QUERY...              Price quote for <QUERY>")}
-${p("SYMBOL:rec...          Quotes for similar stocks for <SYMBOL>")}
-
-[deprecated commands]
-${rec("SYMBOL...            Quotes for similar stocks for <SYMBOL>")}
+${symbol("                       This help")}
+${lookup("                      This help")}
+${symbol("SYMBOL...              Price quote for <SYMBOL>")}
+${lookup("QUERY...              Price quote for <QUERY>")}
+${symbol("SYMBOL:rec...          Quotes for similar stocks for <SYMBOL>")}
 
 [EXAMPLE]
 
-${p("MSFT                   Gets price quote for MSFT")}
-${p(`MSFT ${p("AAPL")}             Gets price quote for MSFT and AAPL`)}
+${symbol("MSFT                   Gets price quote for MSFT")}
+${symbol(`MSFT ${symbol("AAPL")}             Gets price quote for MSFT and AAPL`)}
 
-${lk("Apple                 Lookup symbol for 'Apple' and get price quote.")}
-${lk(
-  `Apple ${lk("Microsoft")}     Lookup symbol for 'Apple' and 'Microsoft' and
+${lookup("Apple                 Lookup symbol for 'Apple' and get price quote.")}
+${lookup(
+  `Apple ${lookup("Microsoft")}     Lookup symbol for 'Apple' and 'Microsoft' and
                         get respective price quote.`,
 )}
 
-${rec("AMD                  Get recommended stocks similar to 'AMD'")}
-${p("AMD:rec                Get recommended stocks similar to 'AMD'")}
+${symbol("AMD:rec                Get recommended stocks similar to 'AMD'")}
 `);
 };

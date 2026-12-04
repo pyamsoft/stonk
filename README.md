@@ -31,20 +31,24 @@ $ ./bin/dockerize
 
 # Usage
 
+## SYMBOL Command
+
 In any channel the bot is present in, type `<PREFIX>`
 followed by the symbols you want information about:
 
 [![Example Bot Command](https://raw.githubusercontent.com/pyamsoft/stonk/main/art/ticker.png)][2]
 
+The `SYMBOL` command supports additional `option` by specifying a
+colon after the symbol and then one or more options separated by commas.
+For example `MSFT:rec` will get you the "recommended" stocks on Yahoo related to
+Microsoft.
+
+## Lookup Command
+
 You can also lookup the ticker of a company via a lookup. Type `<PREFIX><PREFIX>`
 followed by the search term (like the company name):
 
 [![Example Lookup Command](https://raw.githubusercontent.com/pyamsoft/stonk/main/art/lookup.png)][3]
-
-You can receive similar recommendations related to a ticker. Type `<PREFIX><PREFIX><PREFIX>`
-followed by the symbol you want related recommendations for:
-
-[![Example Recommend Command](https://raw.githubusercontent.com/pyamsoft/stonk/main/art/recs.png)][4]
 
 For additional help and options, type the `<PREFIX>` and the bot will display all of its commands.
 

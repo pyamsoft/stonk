@@ -46,7 +46,6 @@ const parseExtendedSymbols = function (
 
     const justSymbol = symbol.substring(0, indexOfOptionsStart);
     const options = symbol.substring(indexOfOptionsStart + 1).split(",");
-    logger.log("REC: ", justSymbol, options, symbol);
     if (options.includes("REC")) {
       recs.add(justSymbol.trim());
     }
