@@ -9,13 +9,6 @@ RUN umask 0022
 COPY package.json ./
 COPY pnpm-lock.yaml ./
 COPY eslint.config.mjs ./
-COPY src ./src
-
-# Copy environment for Production
-COPY .env.prod ./.env
-
-# Copy entrypoint to root
-COPY docker_entrypoint.sh /
 
 # Build
 RUN corepack enable && pnpm install
@@ -23,6 +16,14 @@ RUN corepack enable && pnpm install
 ## Install OpenCode sidecar
 RUN npm install -g @opencode/cli@2.4.4
 
+# Copy entrypoint to root
+COPY docker_entrypoint.sh /
+
+# Copy environment for Production
+COPY .env.prod ./.env
+
+# Now copy project source to avoid rebuilding all layers
+COPY src ./src
+
 # run
-ENTRYPOINT [ "/bin/sh" ]
-CMD [ "/docker_entrypoint.sh" ]
+CMD [ "/bin/sh", "/docker_entrypoint.sh" ]
