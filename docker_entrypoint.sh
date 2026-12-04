@@ -1,0 +1,83 @@
+#!/bin/sh
+
+NAME="stonk-bot"
+
+__bot_pid=""
+__opencode_pid=""
+
+##
+# Logs a message with newline, formatting, and a name tag
+_log() {
+  _msg="$1"
+  shift
+
+  printf -- "[%s]: ${_msg}\n" "${NAME}" "$@" || return 1
+
+  unset _msg
+  return 0
+}
+
+##
+# Log a message to stderr
+_elog() {
+  _log "$@" 1>&2 || return 1
+  return 0
+}
+
+_run_opencode() {
+  opencode serve --hostname 127.0.0.1 --port 4096 >/opencode-server
+  __opencode_pid="$!"
+}
+
+_run_bot() {
+  pnpm prod >/bot-session
+  _bot_pid="$!"
+}
+
+_cleanup() {
+  if [ -n "${__opencode_pid}" ]; then
+    if ! kill "${__opencode_pid}" >/dev/null 2>&1; then
+      kill -9 "${__opencode_pid}"
+    fi
+    unset __opencode_pid
+  fi
+
+  if [ -n "${__bot_pid}" ]; then
+    if ! kill "${__bot_pid}" >/dev/null 2>&1; then
+      kill -9 "${__bot_pid}"
+    fi
+    unset __bot_pid
+  fi
+
+  return 0
+}
+
+main() {
+  cd "/stonk-bot" || {
+    _elog 'Unable to cd into workdir'
+    return 1
+  }
+
+  trap _cleanup EXIT
+  trap 'exit 130' INT
+  trap 'exit 143' TERM
+
+  # Launch in the background
+  _run_opencode &
+  _run_bot &
+
+  if [ -z "${__opencode_pid}" ]; then
+    _elog 'Failed to launch opencode sidecar'
+    return 2
+  fi
+
+  if [ -z "${__bot_pid}" ]; then
+    _elog 'Failed to launch bot'
+    return 3
+  fi
+
+  # Wait for finish
+  wait "${__bot_pid}" "${__opencode_pid}"
+
+  return 0
+}

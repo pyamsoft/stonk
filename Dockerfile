@@ -14,8 +14,11 @@ COPY src ./src
 # Copy environment for Production
 COPY .env.prod ./.env
 
+# Copy entrypoint to root
+COPY docker_entrypoint.sh /
+
 # Build
 RUN corepack enable && pnpm install
 
 # run
-CMD [ "pnpm", "prod" ]
+CMD [ "docker_entrypoint.sh" ]
