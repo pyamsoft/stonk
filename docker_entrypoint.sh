@@ -25,12 +25,12 @@ _elog() {
 }
 
 _run_opencode() {
-  opencode serve --hostname 127.0.0.1 --port 4096 >/rw-work/opencode-server
+  opencode serve --hostname 127.0.0.1 --port 4096 >/rw-work/opencode-server &
   __opencode_pid="$!"
 }
 
 _run_bot() {
-  pnpm prod >/rw-work/bot-session
+  pnpm prod >/rw-work/bot-session &
   _bot_pid="$!"
 }
 
@@ -65,8 +65,8 @@ main() {
   }
 
   # Launch in the background
-  _run_opencode &
-  _run_bot &
+  _run_opencode
+  _run_bot
 
   if [ -z "${__opencode_pid}" ]; then
     _elog 'Failed to launch opencode sidecar'
