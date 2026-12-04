@@ -24,4 +24,5 @@ RUN corepack enable && pnpm install
 RUN npm install -g @opencode/cli@2.4.4
 
 # run
-CMD [ "/bin/sh", "/docker_entrypoint.sh" ]
+ENTRYPOINT [ "/bin/sh" ]
+CMD [ "/docker_entrypoint.sh" ]
