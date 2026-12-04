@@ -1,0 +1,148 @@
+import {
+  OpenCode,
+  SessionExecutionFailed,
+  SessionExecutionInterrupted,
+  SessionExecutionStarted,
+  SessionExecutionSucceeded,
+  V2EventServerConnected,
+} from "@opencode/client/promise";
+import { Logger } from "../../../bot/logger";
+import { LLMProvider } from "../provider/provider";
+import { tmpdir } from "node:os";
+
+type LLMEventListeners = AsyncIterable<
+  | SessionExecutionFailed
+  | SessionExecutionSucceeded
+  | SessionExecutionStarted
+  | SessionExecutionInterrupted
+  | V2EventServerConnected
+>;
+
+export const createOpenCodeLLMProvider = async function (
+  logger: Logger,
+  options: {
+    scheme: "http" | "https";
+    hostname: string;
+    port: number;
+    password: string;
+  },
+): Promise<LLMProvider> {
+  const { scheme, hostname, password, port } = options;
+  logger.log(
+    `Connect opencode server running on ${scheme}://${hostname}:${port}`,
+  );
+  const opencode = OpenCode.make({
+    baseUrl: `${scheme}://${hostname}:${port}`,
+    headers: {
+      Authorization: `Basic ${Buffer.from(`opencode:${password}`).toString("base64")}`,
+    },
+  });
+
+  const session = await opencode.session.create({
+    location: { directory: tmpdir() },
+    model: {
+      providerID: "opencode",
+      // TODO some way to "Rotate" through models so that we can avoid free limits :)
+      id: "deepseek-v4.1-flash-free",
+    },
+  });
+
+  const eventListenerCompleted = async function (events: LLMEventListeners) {
+    for await (const event of events) {
+      if (event.type === "server.connected") {
+        continue;
+      }
+
+      if (event.data.sessionID !== session.id) {
+        continue;
+      }
+
+      switch (event.type) {
+        case "session.execution.succeeded":
+          return;
+        case "session.execution.failed":
+          throw new Error(
+            `${event.data.error.type}: ${event.data.error.message}`,
+          );
+        case "session.execution.interrupted":
+          throw new Error(`OpenCode API Interrupted.`);
+        case "session.execution.started":
+          logger.log("Connected to OpenCode");
+      }
+    }
+
+    throw new Error("OpenCode event stream closed before completion");
+  };
+
+  const controllers = new Set<AbortController>();
+  const events = new Set<LLMEventListeners>();
+
+  const sendPrompt = async function (
+    prompt: string,
+    abortController: AbortController,
+    eventListener: LLMEventListeners,
+  ) {
+    // Watch events BEFORE PROMPTING
+    const completed = eventListenerCompleted(eventListener);
+
+    try {
+      await opencode.session.prompt({
+        sessionID: session.id,
+        text: prompt,
+      });
+
+      // Await prompt response
+      await completed;
+    } finally {
+      abortController.abort();
+    }
+  };
+
+  const readMostRecentResponse = async function (): Promise<string> {
+    const messages = await opencode.session.context({
+      sessionID: session.id,
+    });
+
+    const reply = messages.findLast((m) => m.type === "assistant");
+    let replyText: string | undefined;
+    if (reply) {
+      replyText = reply.content
+        .map((c) => (c.type === "text" ? c.text : ""))
+        .join("");
+    }
+
+    return replyText || "";
+  };
+
+  return Object.freeze({
+    close: async function () {
+      controllers.forEach((c) => c.abort("LLMProvider Closed"));
+      controllers.clear();
+    },
+
+    prompt: async function (prompt: string): Promise<string> {
+      const abortController = new AbortController();
+      controllers.add(abortController);
+
+      const eventListener = opencode.event.subscribe({
+        signal: abortController.signal,
+        types: [
+          "session.execution.failed",
+          "session.execution.interrupted",
+          "session.execution.started",
+          "session.execution.succeeded",
+        ],
+      });
+      events.add(eventListener);
+
+      try {
+        await sendPrompt(prompt, abortController, eventListener);
+      } catch (e) {
+        logger.error(e, "Error getting review from LLMProvider", { prompt });
+        return "";
+      }
+
+      return await readMostRecentResponse();
+    },
+  } satisfies LLMProvider);
+};

@@ -1,5 +1,7 @@
 import { Logger } from "../../bot/logger";
 import { findQuotesForSymbols } from "./quote.ts";
+import { createOpenCodeLLMProvider } from "../llm/opencode/client.ts";
+import { BotConfig } from "../../config.ts";
 
 export type StockReview = {
   review: string | undefined;
@@ -8,6 +10,7 @@ export type StockReview = {
 
 export const performCompanyReview = async function (
   logger: Logger,
+  config: BotConfig,
   symbolList: ReadonlyArray<string>,
 ): Promise<Record<string, StockReview>> {
   if (symbolList.length <= 0) {
@@ -18,22 +21,47 @@ export const performCompanyReview = async function (
     symbolList,
   });
 
-  return findQuotesForSymbols(symbolList).then(async (results) => {
-    const reviews: Record<string, StockReview> = {};
-
-    for (const [symbol, quote] of Object.entries(results)) {
-      if (quote.error) {
-        reviews[symbol] = {
-          review: undefined,
-          error: quote.error,
-        };
-      } else {
-        reviews[symbol] = {
-          error: undefined,
-          review: `REVIEW: ${quote.quote}`,
-        };
-      }
-    }
-    return reviews;
+  const provider = await createOpenCodeLLMProvider(logger, {
+    scheme: "http",
+    port: config.llmPort,
+    hostname: config.llmHost,
+    password: config.llmPassword,
   });
+
+  return findQuotesForSymbols(symbolList)
+    .then(async (results) => {
+      const reviews: Record<string, StockReview> = {};
+
+      for (const [symbol, quote] of Object.entries(results)) {
+        if (quote.error) {
+          reviews[symbol] = {
+            review: undefined,
+            error: quote.error,
+          };
+        } else {
+          const reviewHeader = `REVIEW: ${quote.quote}`;
+
+          const review = await provider.prompt(
+            `You are a Stock Analysis Expert.
+            
+            You are performing due diligence on the related stock ticker: ${symbol}
+            
+            Blah blah blah.
+            
+            Respond with something`,
+          );
+
+          const reviewResponse = review ? `\n${review}` : "";
+
+          reviews[symbol] = {
+            error: undefined,
+            review: reviewHeader + reviewResponse,
+          };
+        }
+      }
+      return reviews;
+    })
+    .finally(() => {
+      void provider.close();
+    });
 };

@@ -134,7 +134,7 @@ export const QuoteHandler: MessageHandler = {
     return Promise.all([
       findQuotesForSymbols([...plainSymbols]),
       lookupRecommendations(extendedSymbols.recs),
-      performCompanyReview(logger, extendedSymbols.reviews),
+      performCompanyReview(logger, config, extendedSymbols.reviews),
     ])
       .then(([quoteResults, recResults, reviewResults]) => {
         logger.log("REVIEW RESULTS: ", reviewResults);

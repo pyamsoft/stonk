@@ -33,7 +33,20 @@ export interface BotConfig {
   healthCheckUrls: ReadonlyArray<string>;
   healthCheckMethods: ReadonlyArray<RequestInit["method"]>;
   healthCheckBearerTokens: ReadonlyArray<string>;
+
+  // LLM
+  llmHost: string;
+  llmPort: number;
+  llmPassword: string;
 }
+
+const tryParseInt = function (s: string, fallback: number): number {
+  try {
+    return parseInt(s);
+  } catch {
+    return fallback;
+  }
+};
 
 export const sourceConfig = function (): BotConfig {
   configDotenv();
@@ -66,6 +79,10 @@ export const sourceConfig = function (): BotConfig {
       .split(",")
       .map((s) => s.trim())
       .filter((s) => s),
+
+    llmHost: process.env.BOT_LLM_HOST || "",
+    llmPort: tryParseInt(process.env.BOT_LLM_PORT || "", 0),
+    llmPassword: process.env.BOT_LLM_PASSWORD || "",
   });
   logger.log("Bot Config: ", config);
   return config;
