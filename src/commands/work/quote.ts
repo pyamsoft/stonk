@@ -17,10 +17,12 @@
 import { quoteApi } from "../../yahoo/quote";
 import { outputQuote } from "../outputs/quote";
 
+export type StockQuote = Record<string, string>;
+
 export const findQuotesForSymbols = async function (
   symbols: ReadonlyArray<string>,
-): Promise<Record<string, string>> {
-  const resolved: Record<string, string> = {};
+): Promise<StockQuote> {
+  const resolved: StockQuote = {};
   if (symbols.length <= 0) {
     return resolved;
   }

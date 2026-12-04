@@ -24,18 +24,33 @@ import { BotConfig } from "../config";
 import { SymbolCommand } from "./symbol";
 import { findQuotesForSymbols } from "./work/quote";
 import { lookupRecommendations } from "./work/recommend";
+import { performCompanyReview } from "./work/review";
 
 const TAG = "QuoteHandler";
 const logger = newLogger(TAG);
 
 type ExtendedSymbols = {
   recs: ReadonlyArray<string>;
+  reviews: ReadonlyArray<string>;
+};
+
+const evaluateOption = function (
+  justSymbol: string,
+  options: readonly string[],
+  set: Set<string>,
+  option: string,
+) {
+  if (options.includes(option)) {
+    set.add(justSymbol.trim());
+  }
 };
 
 const parseExtendedSymbols = function (
   quoteSymbols: ReadonlyArray<string>,
 ): Readonly<ExtendedSymbols> {
   const recs = new Set<string>();
+  const reviews = new Set<string>();
+
   for (const symbol of quoteSymbols) {
     const indexOfOptionsStart = symbol.indexOf(":");
 
@@ -46,13 +61,13 @@ const parseExtendedSymbols = function (
 
     const justSymbol = symbol.substring(0, indexOfOptionsStart);
     const options = symbol.substring(indexOfOptionsStart + 1).split(",");
-    if (options.includes("REC")) {
-      recs.add(justSymbol.trim());
-    }
+    evaluateOption(justSymbol, options, recs, "REC");
+    evaluateOption(justSymbol, options, reviews, "REVIEW");
   }
 
   return {
     recs: [...recs],
+    reviews: [...reviews],
   };
 };
 
@@ -118,10 +133,13 @@ export const QuoteHandler: MessageHandler = {
     return Promise.all([
       findQuotesForSymbols([...plainSymbols]),
       lookupRecommendations(extendedSymbols.recs),
+      performCompanyReview(logger, extendedSymbols.reviews),
     ])
-      .then(([quoteResults, recResults]) => {
+      .then(([quoteResults, recResults, reviewResults]) => {
+        logger.log("REVIEW RESULTS: ", reviewResults);
+
         const combinedResults = {
-          // Recommendations first
+          ...reviewResults,
           ...recResults,
           // Override with direct requests
           ...quoteResults,

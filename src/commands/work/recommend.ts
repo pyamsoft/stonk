@@ -2,15 +2,17 @@ import { recommendApi } from "../../yahoo/recommend";
 import { findQuotesForSymbols } from "./quote";
 import { bold } from "../../bot/discord/format";
 
+export type StockRecommendation = Record<string, string>;
+
 export const lookupRecommendations = async function (
   symbolList: ReadonlyArray<string>,
-): Promise<Record<string, string>> {
+): Promise<StockRecommendation> {
   if (symbolList.length <= 0) {
     return {};
   }
 
   return recommendApi(symbolList).then(async (results) => {
-    const errors: Record<string, string> = {};
+    const errors: StockRecommendation = {};
     const symbolResolvers = [];
     for (const res of results.data) {
       if (res.recommendations.length > 0) {
@@ -31,7 +33,7 @@ export const lookupRecommendations = async function (
     }
 
     return Promise.all(symbolResolvers).then((results) => {
-      const quotes: Record<string, string> = {};
+      const quotes: StockRecommendation = {};
 
       // For lookup
       for (const pairing of results) {
