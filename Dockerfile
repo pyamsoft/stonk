@@ -20,5 +20,8 @@ COPY docker_entrypoint.sh /
 # Build
 RUN corepack enable && pnpm install
 
+## Install OpenCode sidecar
+RUN npm install -g @opencode/cli@2.4.4
+
 # run
 CMD [ "docker_entrypoint.sh" ]
