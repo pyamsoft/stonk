@@ -25,12 +25,12 @@ _elog() {
 }
 
 _run_opencode() {
-  opencode serve --hostname 127.0.0.1 --port 4096 >/opencode-server
+  opencode serve --hostname 127.0.0.1 --port 4096 >/rw-work/opencode-server
   __opencode_pid="$!"
 }
 
 _run_bot() {
-  pnpm prod >/bot-session
+  pnpm prod >/rw-work/bot-session
   _bot_pid="$!"
 }
 
@@ -53,14 +53,16 @@ _cleanup() {
 }
 
 main() {
-  cd "/stonk-bot" || {
-    _elog 'Unable to cd into workdir'
-    return 1
-  }
-
   trap _cleanup EXIT
   trap 'exit 130' INT
   trap 'exit 143' TERM
+
+  cd "/stonk-bot" || {
+    _elog 'Unable to cd into workdir'
+
+    _cleanup
+    return 1
+  }
 
   # Launch in the background
   _run_opencode &
@@ -68,11 +70,15 @@ main() {
 
   if [ -z "${__opencode_pid}" ]; then
     _elog 'Failed to launch opencode sidecar'
+
+    _cleanup
     return 2
   fi
 
   if [ -z "${__bot_pid}" ]; then
     _elog 'Failed to launch bot'
+
+    _cleanup
     return 3
   fi
 
@@ -80,6 +86,7 @@ main() {
   _log "Waiting for PIDs to exit: %s %s" "${__bot_pid}" "${__opencode_pid}"
   wait "${__bot_pid}" "${__opencode_pid}"
 
+  _cleanup
   return 0
 }
 
