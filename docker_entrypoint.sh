@@ -27,15 +27,11 @@ _elog() {
 _run_opencode() {
   opencode serve --hostname 127.0.0.1 --port 4096 >/rw-work/opencode-server &
   __opencode_pid="$!"
-
-  sleep 1
 }
 
 _run_bot() {
   pnpm prod >/rw-work/bot-session &
-  _bot_pid="$!"
-
-  sleep 1
+  __bot_pid="$!"
 }
 
 _cleanup() {
