@@ -174,8 +174,12 @@ export const createOpenCodeLLMProvider = async function (
 
     prompt: async function (
       prompt: string,
-      onText?: (text: string) => void,
+      callbacks?: {
+        onText?: (text: string) => void;
+      },
     ): Promise<string> {
+      const { onText } = callbacks || {};
+
       const abortController = new AbortController();
       controllers.add(abortController);
 
