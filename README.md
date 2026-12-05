@@ -38,10 +38,25 @@ followed by the symbols you want information about:
 
 [![Example Bot Command](https://raw.githubusercontent.com/pyamsoft/stonk/main/art/ticker.png)][2]
 
+### Options
+
 The `SYMBOL` command supports additional `option` by specifying a
 colon after the symbol and then one or more options separated by commas.
-For example `MSFT:rec` will get you the "recommended" stocks on Yahoo related to
-Microsoft.
+
+#### :rec
+
+The `:rec` option will search Yahoo Finance for the "recommended/related stocks" for the provided symbol,
+grab their quote data, and show them to you
+
+#### :review
+
+**AI FEATURE**
+
+This is an AI feature and can be disabled with the environment variable `BOT_LLM_DISABLE=1`
+
+The `:review` option will use a locally running sidecar of OpenCode to perform "due diligence" on a stock.
+The OpenCode sidecar requires no API and no setup. It uses a selection of free OpenCode models that claim
+to have zero data retention.
 
 ## Lookup Command
 
