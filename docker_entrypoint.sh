@@ -162,18 +162,27 @@ main() {
     return 1
   }
 
-  # Launch in the background
-  _run_opencode
+  _use_opencode_sidecar=1
+  if [ -n "${BOT_LLM_DISABLE}" ] && [ "${BOT_LLM_DISABLE}" -eq 1 ]; then
+    _use_opencode_sidecar=0
+  fi
+
+  if [ "${_use_opencode_sidecar}" -eq 1 ]; then
+    # Launch in the background
+    _run_opencode
+  fi
 
   # Run the bot
   pnpm run prod
 
-  if [ -z "${__opencode_pid}" ]; then
-    _elog 'Failed to launch opencode sidecar'
-  else
-    # Wait for finish
-    _log "Waiting for OpenCode server to exit: %s" "${__opencode_pid}"
-    wait "${__opencode_pid}"
+  if [ "${_use_opencode_sidecar}" -eq 1 ]; then
+    if [ -z "${__opencode_pid}" ]; then
+      _elog 'Failed to launch opencode sidecar'
+    else
+      # Wait for finish
+      _log "Waiting for OpenCode server to exit: %s" "${__opencode_pid}"
+      wait "${__opencode_pid}"
+    fi
   fi
 
   _cleanup
