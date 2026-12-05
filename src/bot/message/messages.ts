@@ -53,32 +53,24 @@ const runFollowUp = function (
     cache: MessageCache;
   },
 ): Promise<ReadonlyArray<Msg>> {
-  let latest: Record<string, string> | undefined = undefined;
+  let lastEditAt = 0;
   let editing: Promise<unknown> = Promise.resolve();
-
-  const flush = function () {
-    const updates = latest;
-    if (!updates) {
-      return;
-    }
-
-    latest = undefined;
-    editing = editing
-      .then(() => updateMessages(receivedMessageId, sendChannel, updates, env))
-      .catch((e) => {
-        logger.error(e, "Failed follow up progress update");
-      });
-  };
-
-  const timer = setInterval(flush, FOLLOW_UP_PROGRESS_INTERVAL_MS);
 
   return followUp
     .handle((progress) => {
-      latest = progress;
-    })
-    .finally(() => {
-      clearInterval(timer);
-      latest = undefined;
+      const now = Date.now();
+      if (now - lastEditAt < FOLLOW_UP_PROGRESS_INTERVAL_MS) {
+        return;
+      }
+
+      lastEditAt = now;
+      editing = editing
+        .then(() =>
+          updateMessages(receivedMessageId, sendChannel, progress, env),
+        )
+        .catch((e) => {
+          logger.error(e, "Failed follow up progress update");
+        });
     })
     .then((final) =>
       editing.then(() =>

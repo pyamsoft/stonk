@@ -59,7 +59,7 @@ export const createOpenCodeLLMProvider = async function (
   const eventListenerCompleted = async function (
     events: LLMEventListeners,
     onConnected: () => void,
-    onText: ((text: string) => void) | undefined,
+    onText: ((fullText: string, delta: string) => void) | undefined,
   ) {
     // A new assistant message replaces earlier ones, which only narrate tool use
     let assistantMessageID = "";
@@ -101,13 +101,15 @@ export const createOpenCodeLLMProvider = async function (
             textParts.clear();
           }
 
-          textParts.set(ordinal, (textParts.get(ordinal) || "") + delta);
-          onText(
-            [...textParts.entries()]
-              .sort(([a], [b]) => a - b)
-              .map(([, text]) => text)
-              .join(""),
-          );
+          const knownTextUpUntilNow = textParts.get(ordinal) || "";
+          textParts.set(ordinal, knownTextUpUntilNow + delta);
+
+          const fullText = [...textParts.entries()]
+            .sort(([a], [b]) => a - b)
+            .map(([, text]) => text)
+            .join("");
+
+          onText(fullText, delta);
           break;
         }
       }
@@ -123,7 +125,7 @@ export const createOpenCodeLLMProvider = async function (
     prompt: string,
     abortController: AbortController,
     eventListener: LLMEventListeners,
-    onText: ((text: string) => void) | undefined,
+    onText: ((fullText: string, delta: string) => void) | undefined,
   ) {
     // Watch events BEFORE PROMPTING
     const eventually = await new Promise<EventuallyPromise<void>>((resolve) => {
@@ -175,7 +177,7 @@ export const createOpenCodeLLMProvider = async function (
     prompt: async function (
       prompt: string,
       callbacks?: {
-        onText?: (text: string) => void;
+        onText?: (fullText: string, delta: string) => void;
       },
     ): Promise<string> {
       const { onText } = callbacks || {};

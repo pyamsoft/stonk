@@ -4,7 +4,7 @@ export interface LLMProvider {
   prompt: (
     prompt: string,
     callbacks?: {
-      onText?: (text: string) => void;
+      onText?: (fullText: string, delta: string) => void;
     },
   ) => Promise<string>;
 }

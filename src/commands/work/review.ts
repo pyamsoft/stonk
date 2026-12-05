@@ -99,9 +99,9 @@ export const performCompanyReview = async function (
     handle: (onProgress) =>
       enqueue((p) =>
         p.prompt(reviewPrompt(symbol), {
-          onText: (text) =>
+          onText: (fullText) =>
             onProgress({
-              [symbol]: `${quoteText}\n${text}\n${italic("Review in progress...")}`,
+              [symbol]: `${quoteText}\n${fullText}\n${italic("Review in progress...")}`,
             }),
         }),
       )
