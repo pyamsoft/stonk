@@ -124,9 +124,10 @@ export const QuoteHandler: MessageHandler = {
 
     // A review already includes the quote, so $MSFT $MSFT:review is one MSFT output
     const plainSymbols = new Set(
-      quoteSymbols.filter(
-        (s) => !s.includes(":") && !extendedSymbols.reviews.includes(s),
-      ),
+      [
+        ...quoteSymbols.filter((s) => !s.includes(":")),
+        ...extendedSymbols.recs,
+      ].filter((s) => !extendedSymbols.reviews.includes(s)),
     );
 
     const orderedSymbols = [
