@@ -31,6 +31,9 @@ _run_opencode() {
   mkdir -p "${_oc}/cache"
   mkdir -p "${_oc}/config"
 
+  # Ensure the file exists even if nothing has written yet.
+  touch "${_oc}/pid"
+
   XDG_DATA_HOME="${_oc}/data" \
     XDG_STATE_HOME="${_oc}/state" \
     XDG_CACHE_HOME="${_oc}/cache" \
@@ -73,10 +76,24 @@ _run_opencode() {
     _listening_on="$(grep "server listening on" "${_oc}/pid")"
     _listening_on="$(printf -- '%s' "${_listening_on}" | awk '{ print $4 }')"
 
+    _listening_on_scheme="${_listening_on%%://*}"
+    _listening_on_port="${_listening_on##:*}"
+
+    _listening_on_no_scheme="${_listening_on#*://}"
+    _listening_on_hostname="${_listening_on_no_scheme%%[:/]*}"
+    unset _listening_on_no_scheme
+
     _password="$(grep "server password" "${_oc}/pid")"
     _password="$(printf -- '%s' "${_password}" | awk '{ print $3 }')"
 
-    _log "LISTEN: ${_listening_on}"
+    _log "SCHEME: ${_listening_on_scheme}"
+    _log "HOSTNAME: ${_listening_on_hostname}"
+    _log "PORT: ${_listening_on_port}"
+
+    unset _listening_on_scheme
+    unset _listening_on_port
+    unset _listening_on_hostname
+
     _log "PASSWORD: ${_password}"
 
     unset _listening_on
@@ -93,12 +110,13 @@ _run_bot() {
   _bot="/rw-work/bot"
   mkdir -p "${_bot}"
 
+  # Ensure the file exists even if nothing has written yet.
+  touch "${_bot}/pid"
+
   pnpm prod >"${_bot}/pid" &
   __bot_pid="$!"
 
   unset _bot
-  return 0
-
   return 0
 }
 
