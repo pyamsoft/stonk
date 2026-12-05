@@ -39,8 +39,8 @@ export const performCompanyReview = async function (
             error: quote.error,
           };
         } else {
-          const reviewHeader = `REVIEW: ${quote.quote}`;
-
+          // TODO(Peter): Send the quote immediately and a placeholder message
+          //              Then later update with the review.
           const review = await provider.prompt(
             `You are a Stock Analysis Expert.
 
@@ -56,7 +56,7 @@ Max of 1000 characters.
 
           reviews[symbol] = {
             error: undefined,
-            review: reviewHeader + reviewResponse,
+            review: quote.quote + reviewResponse,
           };
         }
       }
