@@ -72,9 +72,10 @@ const runFollowUp = function (
 
   const timer = setInterval(flush, FOLLOW_UP_PROGRESS_INTERVAL_MS);
 
-  return followUp((progress) => {
-    latest = progress;
-  })
+  return followUp
+    .handle((progress) => {
+      latest = progress;
+    })
     .finally(() => {
       clearInterval(timer);
       latest = undefined;

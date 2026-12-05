@@ -23,9 +23,11 @@ export interface KeyedMessageHandler {
   handler: MessageHandler;
 }
 
-export type FollowUp<T = Record<string, string>> = (
-  onProgress: (update: T) => void,
-) => Promise<T>;
+export interface FollowUp {
+  handle: (
+    onProgress: (update: Record<string, string>) => void,
+  ) => Promise<Record<string, string>>;
+}
 
 export interface MessageHandlerOutput {
   objectType: "MessageHandlerOutput";

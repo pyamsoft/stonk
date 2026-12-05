@@ -13,7 +13,7 @@ export type StockReview = {
 
 export type CompanyReviews = {
   initial: Record<string, StockReview>;
-  followUps: ReadonlyArray<FollowUp<Record<string, StockReview>>>;
+  followUps: ReadonlyArray<FollowUp>;
 };
 
 const reviewPrompt = function (symbol: string): string {
@@ -95,35 +95,26 @@ export const performCompanyReview = async function (
     return result;
   };
 
-  const followUps = reviewable.map(
-    ([symbol, quoteText]): FollowUp<Record<string, StockReview>> =>
-      (onProgress) =>
-        enqueue((p) =>
-          p.prompt(reviewPrompt(symbol), (text) =>
+  const followUps = reviewable.map(([symbol, quoteText]): FollowUp => ({
+    handle: (onProgress) =>
+      enqueue((p) =>
+        p.prompt(reviewPrompt(symbol), {
+          onText: (text) =>
             onProgress({
-              [symbol]: {
-                error: undefined,
-                review: `${quoteText}\n${text}\n${italic("Review in progress...")}`,
-              },
+              [symbol]: `${quoteText}\n${text}\n${italic("Review in progress...")}`,
             }),
-          ),
-        )
-          .then((review) => ({
-            [symbol]: {
-              error: undefined,
-              review: `${quoteText}\n${review || italic("Review unavailable.")}`,
-            },
-          }))
-          .catch((e) => {
-            logger.error(e, "Review failed", { symbol });
-            return {
-              [symbol]: {
-                error: undefined,
-                review: `${quoteText}\n${italic("Review unavailable.")}`,
-              },
-            };
-          }),
-  );
+        }),
+      )
+        .then((review) => ({
+          [symbol]: `${quoteText}\n${review || italic("Review unavailable.")}`,
+        }))
+        .catch((e) => {
+          logger.error(e, "Review failed", { symbol });
+          return {
+            [symbol]: `${quoteText}\n${italic("Review unavailable.")}`,
+          };
+        }),
+  }));
 
   return { initial, followUps };
 };
