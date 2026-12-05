@@ -78,7 +78,7 @@ _run_opencode() {
     _listening_on="$(printf -- '%s' "${_listening_on}" | awk '{ print $4 }')"
 
     _listening_on_scheme="${_listening_on%%://*}"
-    _listening_on_port="${_listening_on##:*}"
+    _listening_on_port="${_listening_on##*:}"
 
     _listening_on_no_scheme="${_listening_on#*://}"
     _listening_on_hostname="${_listening_on_no_scheme%%[:/]*}"
