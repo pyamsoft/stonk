@@ -37,7 +37,7 @@ _run_opencode() {
     XDG_STATE_HOME="${_oc}/state" \
     XDG_CACHE_HOME="${_oc}/cache" \
     XDG_CONFIG_HOME="${_oc}/config" \
-    opencode serve --hostname 127.0.0.1 --port 4096 >"${_oc}/pid" &
+    opencode serve --hostname 127.0.0.1 --port 4096 --log-level all --print-logs >"${_oc}/pid" 2>&1 &
   __opencode_pid="$!"
 
   # Wait for the server to launch and print it's port and password
