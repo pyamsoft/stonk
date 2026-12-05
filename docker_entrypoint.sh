@@ -43,7 +43,8 @@ _run_opencode() {
 
   # Wait for the server to launch and print it's port and password
   _setup=0
-  while 1; do
+
+  while :; do
     if [ ! -f "${_oc}/pid" ]; then
       break
     fi
