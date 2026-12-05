@@ -83,7 +83,12 @@ export const performCompanyReview = async function (
     const opened = provider;
     const result = queue.then(() => opened).then(work);
     queue = result
-      .catch(() => undefined)
+      .catch((e) => {
+        logger.error(e, "Error during LLM processing queue");
+
+        // Swallow and continue
+        return undefined;
+      })
       .finally(() => {
         remaining -= 1;
         if (remaining <= 0) {
@@ -95,26 +100,32 @@ export const performCompanyReview = async function (
     return result;
   };
 
-  const followUps = reviewable.map(([symbol, quoteText]): FollowUp => ({
-    handle: (onProgress) =>
-      enqueue((p) =>
-        p.prompt(reviewPrompt(symbol), {
-          onText: (fullText) =>
-            onProgress({
-              [symbol]: `${quoteText}\n${fullText}\n${italic("Review in progress...")}`,
-            }),
-        }),
-      )
-        .then((review) => ({
-          [symbol]: `${quoteText}\n${review || italic("Review unavailable.")}`,
-        }))
-        .catch((e) => {
-          logger.error(e, "Review failed", { symbol });
-          return {
-            [symbol]: `${quoteText}\n${italic("Review unavailable.")}`,
-          };
-        }),
-  }));
+  const followUps = reviewable.map(([symbol, quoteText]): FollowUp => {
+    return {
+      handle: (onProgress) =>
+        enqueue((p) => {
+          const opencodePrompt = reviewPrompt(symbol);
+          return p.prompt(opencodePrompt, {
+            onText: (fullText) => {
+              onProgress({
+                [symbol]: `${quoteText}\n${fullText}\n${italic("Review in progress...")}`,
+              });
+            },
+          });
+        })
+          .then((review) => {
+            return {
+              [symbol]: `${quoteText}\n${review || italic("Review unavailable.")}`,
+            };
+          })
+          .catch((e) => {
+            logger.error(e, "Review failed", { symbol });
+            return {
+              [symbol]: `${quoteText}\n${italic("Review unavailable.")}`,
+            };
+          }),
+    };
+  });
 
   return { initial, followUps };
 };
