@@ -43,12 +43,13 @@ export const performCompanyReview = async function (
 
           const review = await provider.prompt(
             `You are a Stock Analysis Expert.
-            
-            You are performing due diligence on the related stock ticker: ${symbol}
-            
-            No pleasantries, get to the point.
-            Do not ask any follow up questions.
-            Max of 1000 characters.`,
+
+You are performing due diligence on the related stock ticker: ${symbol}
+
+No pleasantries, get to the point.
+Do not ask any follow up questions.
+Max of 1000 characters.
+`,
           );
 
           const reviewResponse = review ? `\n${review}` : "";

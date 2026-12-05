@@ -65,15 +65,16 @@ export const createOpenCodeLLMProvider = async function (
 
       switch (event.type) {
         case "session.execution.succeeded":
+          logger.log("OpenCode session success: ", event.data.sessionID);
           return;
         case "session.execution.failed":
           throw new Error(
-            `${event.data.error.type}: ${event.data.error.message}`,
+            `${event.data.error.type}: [${event.data.sessionID}] ${event.data.error.message}`,
           );
         case "session.execution.interrupted":
-          throw new Error(`OpenCode API Interrupted.`);
+          throw new Error(`OpenCode API Interrupted [${event.data.sessionID}] ${event.data.reason}`);
         case "session.execution.started":
-          logger.log("Connected to OpenCode");
+          logger.log("OpenCode session started: ", event.data.sessionID);
       }
     }
 
@@ -91,6 +92,7 @@ export const createOpenCodeLLMProvider = async function (
     // Watch events BEFORE PROMPTING
     const eventually = await new Promise<EventuallyPromise<void>>((resolve) => {
       const completed = eventListenerCompleted(eventListener, () => {
+        logger.log("Connected to OpenCode")
         resolve({ eventually: completed });
       });
     });
