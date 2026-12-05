@@ -2,7 +2,6 @@
 
 NAME="stonk-bot"
 
-__bot_pid=""
 __opencode_pid=""
 
 ##
@@ -108,33 +107,12 @@ _run_opencode() {
   return 0
 }
 
-_run_bot() {
-  _bot="/rw-work/bot"
-  mkdir -p "${_bot}"
-
-  # Ensure the file exists even if nothing has written yet.
-  touch "${_bot}/pid"
-
-  pnpm prod >"${_bot}/pid" &
-  __bot_pid="$!"
-
-  unset _bot
-  return 0
-}
-
 _cleanup() {
   if [ -n "${__opencode_pid}" ]; then
     if ! kill "${__opencode_pid}" >/dev/null 2>&1; then
       kill -9 "${__opencode_pid}"
     fi
     unset __opencode_pid
-  fi
-
-  if [ -n "${__bot_pid}" ]; then
-    if ! kill "${__bot_pid}" >/dev/null 2>&1; then
-      kill -9 "${__bot_pid}"
-    fi
-    unset __bot_pid
   fi
 
   return 0
@@ -154,25 +132,17 @@ main() {
 
   # Launch in the background
   _run_opencode
-  _run_bot
+
+  # Run the bot
+  pnpm run prod
 
   if [ -z "${__opencode_pid}" ]; then
     _elog 'Failed to launch opencode sidecar'
-
-    _cleanup
-    return 2
+  else
+    # Wait for finish
+    _log "Waiting for OpenCode server to exit: %s" "${__opencode_pid}"
+    wait "${__opencode_pid}"
   fi
-
-  if [ -z "${__bot_pid}" ]; then
-    _elog 'Failed to launch bot'
-
-    _cleanup
-    return 3
-  fi
-
-  # Wait for finish
-  _log "Waiting for PIDs to exit: %s %s" "${__bot_pid}" "${__opencode_pid}"
-  wait "${__bot_pid}" "${__opencode_pid}"
 
   _cleanup
   return 0
