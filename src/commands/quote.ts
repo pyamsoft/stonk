@@ -137,10 +137,8 @@ export const QuoteHandler: MessageHandler = {
       performCompanyReview(logger, config, extendedSymbols.reviews),
     ])
       .then(([quoteResults, recResults, reviewResults]) => {
-        logger.log("REVIEW RESULTS: ", reviewResults);
-
         const combinedResults = {
-          ...reviewResults,
+          ...reviewResults.initial,
           ...recResults,
           // Override with direct requests
           ...quoteResults,
@@ -151,7 +149,13 @@ export const QuoteHandler: MessageHandler = {
           combinedResults,
         );
 
-        return messageHandlerOutput(parsed);
+        const followUps = reviewResults.followUps.map((review) =>
+          review.then((r) =>
+            parseMixedResultToSendableMessage(quoteSymbols, r),
+          ),
+        );
+
+        return messageHandlerOutput(parsed, followUps);
       })
       .catch((e) => {
         logger.error(e, "Error getting quotes");
