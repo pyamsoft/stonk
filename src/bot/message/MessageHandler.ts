@@ -23,17 +23,22 @@ export interface KeyedMessageHandler {
   handler: MessageHandler;
 }
 
+export type FollowUp<T = Record<string, string>> = (
+  onProgress: (update: T) => void,
+) => Promise<T>;
+
 export interface MessageHandlerOutput {
   objectType: "MessageHandlerOutput";
   helpOutput: string;
   messages: Record<string, string>;
-  followUps: ReadonlyArray<Promise<Record<string, string>>>;
   error: Error | undefined;
+
+  followUps: ReadonlyArray<FollowUp>;
 }
 
 export const messageHandlerOutput = function (
   messages: Record<string, string>,
-  followUps: ReadonlyArray<Promise<Record<string, string>>> = [],
+  followUps: ReadonlyArray<FollowUp> = [],
 ): MessageHandlerOutput {
   return {
     objectType: "MessageHandlerOutput",

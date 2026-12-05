@@ -3,6 +3,8 @@ import { findQuotesForSymbols } from "./quote";
 import { createOpenCodeLLMProvider } from "../llm/opencode/client";
 import { BotConfig } from "../../config";
 import { italic } from "../../bot/discord/format";
+import { FollowUp } from "../../bot/message/MessageHandler";
+import { LLMProvider } from "../llm/provider/provider";
 
 export type StockReview = {
   review: string | undefined;
@@ -11,7 +13,7 @@ export type StockReview = {
 
 export type CompanyReviews = {
   initial: Record<string, StockReview>;
-  followUps: ReadonlyArray<Promise<Record<string, StockReview>>>;
+  followUps: ReadonlyArray<FollowUp<Record<string, StockReview>>>;
 };
 
 const reviewPrompt = function (symbol: string): string {
@@ -63,43 +65,65 @@ export const performCompanyReview = async function (
     return { initial, followUps: [] };
   }
 
-  const provider = createOpenCodeLLMProvider(logger, {
-    scheme: config.llmScheme === "https" ? "https" : "http",
-    port: config.llmPort,
-    hostname: config.llmHostname,
-    password: config.llmPassword,
-  });
+  let provider: Promise<LLMProvider> | undefined = undefined;
+  let queue: Promise<unknown> = Promise.resolve();
+  let remaining = reviewable.length;
 
   // Reviews share one OpenCode session, so they run one after another
-  let queue: Promise<unknown> = provider;
-  const followUps = reviewable.map(([symbol, quoteText]) => {
-    const reviewed = queue
-      .then(() => provider)
-      .then((p) => p.prompt(reviewPrompt(symbol)))
-      .then((review) => ({
-        [symbol]: {
-          error: undefined,
-          review: `${quoteText}\n${review || italic("Review unavailable.")}`,
-        },
-      }))
-      .catch((e) => {
-        logger.error(e, "Review failed", { symbol });
-        return {
-          [symbol]: {
-            error: undefined,
-            review: `${quoteText}\n${italic("Review unavailable.")}`,
-          },
-        };
+  const enqueue = function <T>(work: (p: LLMProvider) => Promise<T>) {
+    if (!provider) {
+      provider = createOpenCodeLLMProvider(logger, {
+        scheme: config.llmScheme === "https" ? "https" : "http",
+        port: config.llmPort,
+        hostname: config.llmHostname,
+        password: config.llmPassword,
       });
+    }
 
-    queue = reviewed;
-    return reviewed;
-  });
+    const opened = provider;
+    const result = queue.then(() => opened).then(work);
+    queue = result
+      .catch(() => undefined)
+      .finally(() => {
+        remaining -= 1;
+        if (remaining <= 0) {
+          opened
+            .then((p) => p.close())
+            .catch((e) => logger.error(e, "Failed closing LLM provider"));
+        }
+      });
+    return result;
+  };
 
-  void queue
-    .then(() => provider)
-    .then((p) => p.close())
-    .catch((e) => logger.error(e, "Failed closing LLM provider"));
+  const followUps = reviewable.map(
+    ([symbol, quoteText]): FollowUp<Record<string, StockReview>> =>
+      (onProgress) =>
+        enqueue((p) =>
+          p.prompt(reviewPrompt(symbol), (text) =>
+            onProgress({
+              [symbol]: {
+                error: undefined,
+                review: `${quoteText}\n${text}\n${italic("Review in progress...")}`,
+              },
+            }),
+          ),
+        )
+          .then((review) => ({
+            [symbol]: {
+              error: undefined,
+              review: `${quoteText}\n${review || italic("Review unavailable.")}`,
+            },
+          }))
+          .catch((e) => {
+            logger.error(e, "Review failed", { symbol });
+            return {
+              [symbol]: {
+                error: undefined,
+                review: `${quoteText}\n${italic("Review unavailable.")}`,
+              },
+            };
+          }),
+  );
 
   return { initial, followUps };
 };

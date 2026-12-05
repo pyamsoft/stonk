@@ -6,6 +6,7 @@ import {
   SessionExecutionInterrupted,
   SessionExecutionStarted,
   SessionExecutionSucceeded,
+  SessionTextDelta,
   V2EventServerConnected,
 } from "@opencode/client/promise";
 
@@ -14,12 +15,15 @@ import { LLMProvider } from "../provider/provider";
 import { LLMProviderOptions } from "../provider/options";
 import { newNoOpLLMProvider, validateClientOptions } from "../provider/client";
 
-type LLMEventListeners = AsyncIterable<
+type LLMEventListenerType =
   | SessionExecutionFailed
   | SessionExecutionSucceeded
   | SessionExecutionStarted
   | SessionExecutionInterrupted
-  | V2EventServerConnected
+  | SessionTextDelta;
+
+type LLMEventListeners = AsyncIterable<
+  LLMEventListenerType | V2EventServerConnected
 >;
 
 type EventuallyPromise<T> = { eventually: Promise<T> };
@@ -55,7 +59,12 @@ export const createOpenCodeLLMProvider = async function (
   const eventListenerCompleted = async function (
     events: LLMEventListeners,
     onConnected: () => void,
+    onText: ((text: string) => void) | undefined,
   ) {
+    // A new assistant message replaces earlier ones, which only narrate tool use
+    let assistantMessageID = "";
+    const textParts = new Map<number, string>();
+
     for await (const event of events) {
       if (event.type === "server.connected") {
         onConnected();
@@ -80,6 +89,27 @@ export const createOpenCodeLLMProvider = async function (
           );
         case "session.execution.started":
           logger.log("OpenCode session started: ", event.data.sessionID);
+          break;
+        case "session.text.delta": {
+          if (!onText) {
+            break;
+          }
+
+          const { assistantMessageID: id, ordinal, delta } = event.data;
+          if (id !== assistantMessageID) {
+            assistantMessageID = id;
+            textParts.clear();
+          }
+
+          textParts.set(ordinal, (textParts.get(ordinal) || "") + delta);
+          onText(
+            [...textParts.entries()]
+              .sort(([a], [b]) => a - b)
+              .map(([, text]) => text)
+              .join(""),
+          );
+          break;
+        }
       }
     }
 
@@ -93,13 +123,18 @@ export const createOpenCodeLLMProvider = async function (
     prompt: string,
     abortController: AbortController,
     eventListener: LLMEventListeners,
+    onText: ((text: string) => void) | undefined,
   ) {
     // Watch events BEFORE PROMPTING
     const eventually = await new Promise<EventuallyPromise<void>>((resolve) => {
-      const completed = eventListenerCompleted(eventListener, () => {
-        logger.log("Connected to OpenCode");
-        resolve({ eventually: completed });
-      });
+      const completed = eventListenerCompleted(
+        eventListener,
+        () => {
+          logger.log("Connected to OpenCode");
+          resolve({ eventually: completed });
+        },
+        onText,
+      );
     });
 
     try {
@@ -137,23 +172,30 @@ export const createOpenCodeLLMProvider = async function (
       controllers.clear();
     },
 
-    prompt: async function (prompt: string): Promise<string> {
+    prompt: async function (
+      prompt: string,
+      onText?: (text: string) => void,
+    ): Promise<string> {
       const abortController = new AbortController();
       controllers.add(abortController);
 
+      const types: LLMEventListenerType["type"][] = [
+        "session.execution.failed",
+        "session.execution.interrupted",
+        "session.execution.started",
+        "session.execution.succeeded",
+      ];
+      if (onText) {
+        types.push("session.text.delta");
+      }
       const eventListener = opencode.event.subscribe({
+        types,
         signal: abortController.signal,
-        types: [
-          "session.execution.failed",
-          "session.execution.interrupted",
-          "session.execution.started",
-          "session.execution.succeeded",
-        ],
       });
       events.add(eventListener);
 
       try {
-        await sendPrompt(prompt, abortController, eventListener);
+        await sendPrompt(prompt, abortController, eventListener, onText);
       } catch (e) {
         logger.error(e, "Error getting review from LLMProvider", { prompt });
         return "";

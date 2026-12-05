@@ -15,6 +15,7 @@
  */
 
 import {
+  FollowUp,
   MessageHandler,
   messageHandlerError,
   messageHandlerOutput,
@@ -24,7 +25,7 @@ import { BotConfig } from "../config";
 import { SymbolCommand } from "./symbol";
 import { findQuotesForSymbols } from "./work/quote";
 import { lookupRecommendations } from "./work/recommend";
-import { performCompanyReview } from "./work/review";
+import { performCompanyReview, StockReview } from "./work/review";
 import { parseMixedResultToSendableMessage } from "./parsers";
 
 const TAG = "QuoteHandler";
@@ -149,10 +150,13 @@ export const QuoteHandler: MessageHandler = {
           combinedResults,
         );
 
-        const followUps = reviewResults.followUps.map((review) =>
-          review.then((r) =>
-            parseMixedResultToSendableMessage(quoteSymbols, r),
-          ),
+        const toMessages = (r: Record<string, StockReview>) =>
+          parseMixedResultToSendableMessage(quoteSymbols, r);
+
+        const followUps = reviewResults.followUps.map(
+          (followUp): FollowUp =>
+            (onProgress) =>
+              followUp((r) => onProgress(toMessages(r))).then(toMessages),
         );
 
         return messageHandlerOutput(parsed, followUps);

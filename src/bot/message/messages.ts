@@ -16,7 +16,11 @@
 
 import { BotConfig } from "../../config";
 import { Message, PartialMessage } from "discord.js";
-import { KeyedMessageHandler, MessageHandlerOutput } from "./MessageHandler";
+import {
+  FollowUp,
+  KeyedMessageHandler,
+  MessageHandlerOutput,
+} from "./MessageHandler";
 import { newLogger } from "../logger";
 import { MessageCache } from "./MessageCache";
 import {
@@ -38,6 +42,50 @@ import {
 
 const logger = newLogger("messages");
 
+// Discord rate limits message edits, so progress is batched
+const FOLLOW_UP_PROGRESS_INTERVAL_MS = 2_000;
+
+const runFollowUp = function (
+  followUp: FollowUp,
+  receivedMessageId: string,
+  sendChannel: SendChannel,
+  env: {
+    cache: MessageCache;
+  },
+): Promise<ReadonlyArray<Msg>> {
+  let latest: Record<string, string> | undefined = undefined;
+  let editing: Promise<unknown> = Promise.resolve();
+
+  const flush = function () {
+    const updates = latest;
+    if (!updates) {
+      return;
+    }
+
+    latest = undefined;
+    editing = editing
+      .then(() => updateMessages(receivedMessageId, sendChannel, updates, env))
+      .catch((e) => {
+        logger.error(e, "Failed follow up progress update");
+      });
+  };
+
+  const timer = setInterval(flush, FOLLOW_UP_PROGRESS_INTERVAL_MS);
+
+  return followUp((progress) => {
+    latest = progress;
+  })
+    .finally(() => {
+      clearInterval(timer);
+      latest = undefined;
+    })
+    .then((final) =>
+      editing.then(() =>
+        updateMessages(receivedMessageId, sendChannel, final, env),
+      ),
+    );
+};
+
 const sendMessageAfterParsing = function (
   results: ReadonlyArray<MessageHandlerOutput>,
   message: Msg,
@@ -54,7 +102,7 @@ const sendMessageAfterParsing = function (
   }
 
   const combinedOutputs: Record<string, string> = {};
-  const followUps: Promise<Record<string, string>>[] = [];
+  const followUps: FollowUp[] = [];
   for (const res of results) {
     // Any help outputs immediately stop the message sending
     if (!!res.helpOutput && !!res.helpOutput.trim()) {
@@ -89,10 +137,7 @@ const sendMessageAfterParsing = function (
     );
 
     for (const followUp of followUps) {
-      followUp
-        .then((updates) =>
-          updateMessages(message.id, sendChannel, updates, env),
-        )
+      runFollowUp(followUp, message.id, sendChannel, env)
         .then((updated) => {
           logger.log(
             "Updated messages with follow up output: ",

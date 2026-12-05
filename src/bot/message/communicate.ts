@@ -126,11 +126,12 @@ const postNewMessages = async function (
     cache: MessageCache;
   },
 ): Promise<ReadonlyArray<Msg>> {
-  const work = [];
+  // Sequential so Discord shows messages in key order
+  const messagesOnly: Msg[] = [];
   for (const key of keys) {
     const messageText = messages[key];
     if (!!messageText && !!messageText.trim()) {
-      const working = postMessageToPublicChannel(
+      const msg = await postMessageToPublicChannel(
         messageId,
         channel,
         messageText,
@@ -141,21 +142,13 @@ const postNewMessages = async function (
         },
       );
 
-      // Add to the list of jobs we are waiting for
-      work.push(working);
-    }
-  }
-
-  return Promise.all(work).then((results) => {
-    const messagesOnly = [];
-    for (const msg of results) {
       if (msg) {
         messagesOnly.push(msg);
       }
     }
+  }
 
-    return messagesOnly;
-  });
+  return messagesOnly;
 };
 
 const editExistingMessage = function (
