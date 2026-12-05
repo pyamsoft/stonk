@@ -86,18 +86,31 @@ export const performCompanyReview = async function (
   let remaining = reviewable.length;
 
   // Reviews share one OpenCode session, so they run one after another
-  const enqueue = function <T>(work: (p: LLMProvider) => Promise<T>) {
-    if (!provider) {
-      provider = createOpenCodeLLMProvider(logger, {
-        scheme: config.llmScheme === "https" ? "https" : "http",
-        port: config.llmPort,
-        hostname: config.llmHostname,
-        password: config.llmPassword,
-      });
+  const enqueue = function <T>(work: (llm: LLMProvider) => Promise<T>) {
+    if (config.llmDisable) {
+      logger.warn("LLM usage disabled");
+    } else {
+      if (!provider) {
+        provider = createOpenCodeLLMProvider(logger, {
+          scheme: config.llmScheme === "https" ? "https" : "http",
+          port: config.llmPort,
+          hostname: config.llmHostname,
+          password: config.llmPassword,
+        });
+      }
     }
 
     const opened = provider;
-    const result = queue.then(() => opened).then(work);
+    const result = queue
+      .then(() => opened)
+      .then((llm) => {
+        if (!llm) {
+          // No LLM available
+          return undefined;
+        }
+
+        return work(llm);
+      });
     queue = result
       .catch((e) => {
         logger.error(e, "Error during LLM processing queue");
@@ -107,9 +120,9 @@ export const performCompanyReview = async function (
       })
       .finally(() => {
         remaining -= 1;
-        if (remaining <= 0) {
+        if (remaining <= 0 && opened) {
           opened
-            .then((p) => p.close())
+            .then((llm) => llm.close())
             .catch((e) => logger.error(e, "Failed closing LLM provider"));
         }
       });
@@ -119,9 +132,10 @@ export const performCompanyReview = async function (
   const followUps = reviewable.map(([symbol, quoteText]): FollowUp => {
     return {
       handle: (onProgress) =>
-        enqueue((p) => {
+        enqueue((llm) => {
           const opencodePrompt = reviewPrompt(symbol);
-          return p.prompt(opencodePrompt, {
+
+          return llm.prompt(opencodePrompt, {
             onText: (fullText) => {
               onProgress({
                 [symbol]: `${quoteText}\n${fullText}\n${italic("Review in progress...")}`,
