@@ -38,6 +38,7 @@ ${lookup("                      This help")}
 ${symbol("SYMBOL...              Price quote for <SYMBOL>")}
 ${lookup("QUERY...              Price quote for <QUERY>")}
 ${symbol("SYMBOL:rec...          Quotes for similar stocks for <SYMBOL>")}
+${symbol("SYMBOL:review...       AI powered review of <SYMBOL>")}
 
 [EXAMPLE]
 
@@ -51,5 +52,6 @@ ${lookup(
 )}
 
 ${symbol("AMD:rec                Get recommended stocks similar to 'AMD'")}
+${symbol("GOOGL:review           AI powered review of 'GOOGL'")}
 `);
 };
