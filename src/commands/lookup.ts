@@ -24,7 +24,7 @@ import { BotConfig } from "../config";
 import { SymbolCommand } from "./symbol";
 import { findQuotesForSymbols } from "./work/quote";
 import { lookupSymbolForName } from "./work/lookup";
-import { parseMixedResultToSendableMessage } from "./parsers.ts";
+import { parseMixedResultToSendableMessage } from "./parsers";
 
 const TAG = "LookupHandler";
 const logger = newLogger(TAG);

@@ -1,5 +1,5 @@
 import { lookupApi } from "../../yahoo/lookup";
-import { StockQuote } from "./quote.ts";
+import { StockQuote } from "./quote";
 
 export const lookupSymbolForName = function (
   queryList: ReadonlyArray<string>,

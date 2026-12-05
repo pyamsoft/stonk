@@ -278,6 +278,23 @@ const postMessageToPublicChannel = function (
   }
 };
 
+export const updateMessages = function (
+  receivedMessageId: string,
+  channel: SendChannel,
+  messages: Record<string, string>,
+  env: {
+    cache: MessageCache;
+  },
+): Promise<ReadonlyArray<Msg>> {
+  return postNewMessages(
+    receivedMessageId,
+    channel,
+    Object.keys(messages),
+    messages,
+    env,
+  );
+};
+
 export const sendMessage = async function (
   receivedMessageId: string,
   channel: SendChannel,

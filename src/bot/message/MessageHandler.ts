@@ -27,17 +27,20 @@ export interface MessageHandlerOutput {
   objectType: "MessageHandlerOutput";
   helpOutput: string;
   messages: Record<string, string>;
+  followUps: ReadonlyArray<Promise<Record<string, string>>>;
   error: Error | undefined;
 }
 
 export const messageHandlerOutput = function (
   messages: Record<string, string>,
+  followUps: ReadonlyArray<Promise<Record<string, string>>> = [],
 ): MessageHandlerOutput {
   return {
     objectType: "MessageHandlerOutput",
     helpOutput: "",
     error: undefined,
     messages,
+    followUps,
   };
 };
 
@@ -49,6 +52,7 @@ export const messageHandlerError = function (
     objectType: "MessageHandlerOutput",
     helpOutput: "",
     messages,
+    followUps: [],
     error,
   };
 };
@@ -61,6 +65,7 @@ export const messageHandlerHelpText = function (
     helpOutput: message,
     error: undefined,
     messages: {},
+    followUps: [],
   };
 };
 

@@ -33,6 +33,7 @@ import {
   createCommunicationMessage,
   createCommunicationResult,
   sendMessage,
+  updateMessages,
 } from "./communicate";
 
 const logger = newLogger("messages");
@@ -53,6 +54,7 @@ const sendMessageAfterParsing = function (
   }
 
   const combinedOutputs: Record<string, string> = {};
+  const followUps: Promise<Record<string, string>>[] = [];
   for (const res of results) {
     // Any help outputs immediately stop the message sending
     if (!!res.helpOutput && !!res.helpOutput.trim()) {
@@ -69,6 +71,7 @@ const sendMessageAfterParsing = function (
       for (const key of Object.keys(res.messages)) {
         combinedOutputs[key] = res.messages[key];
       }
+      followUps.push(...res.followUps);
     }
   }
 
@@ -84,6 +87,22 @@ const sendMessageAfterParsing = function (
       Object.keys(combinedOutputs),
       !!responded,
     );
+
+    for (const followUp of followUps) {
+      followUp
+        .then((updates) =>
+          updateMessages(message.id, sendChannel, updates, env),
+        )
+        .then((updated) => {
+          logger.log(
+            "Updated messages with follow up output: ",
+            updated.length,
+          );
+        })
+        .catch((e) => {
+          logger.error(e, "Failed follow up update", logMsg(message));
+        });
+    }
   });
 };
 
