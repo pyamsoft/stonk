@@ -22,9 +22,9 @@ export const performCompanyReview = async function (
   });
 
   const provider = await createOpenCodeLLMProvider(logger, {
-    scheme: "http",
+    scheme: config.llmScheme || "http",
     port: config.llmPort,
-    hostname: config.llmHost,
+    hostname: config.llmHostname,
     password: config.llmPassword,
   });
 

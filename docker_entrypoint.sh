@@ -28,10 +28,21 @@ _run_opencode() {
   mkdir -p "${_oc}/data"
   mkdir -p "${_oc}/state"
   mkdir -p "${_oc}/cache"
-  mkdir -p "${_oc}/config"
 
   # Ensure the file exists even if nothing has written yet.
   touch "${_oc}/pid"
+
+  # Create opencode config
+  mkdir -p "${_oc}/config/opencode"
+
+  # Pre-load the opencode config with approve configuration
+  # Enables websearch to avoid websearching timing out
+  cat <<'EOF' >"${_oc}/config/opencode/opencode.jsonc"
+{
+  "$schema": "https://opencode.ai/config.json",
+  "websearch": { "provider": "exa" }
+}
+EOF
 
   XDG_DATA_HOME="${_oc}/data" \
     XDG_STATE_HOME="${_oc}/state" \
@@ -45,6 +56,11 @@ _run_opencode() {
 
   while :; do
     if [ ! -f "${_oc}/pid" ]; then
+      break
+    fi
+
+    if ! kill -0 "${__opencode_pid}" 2>/dev/null; then
+      _elog 'opencode serve exited during startup'
       break
     fi
 
@@ -86,7 +102,7 @@ _run_opencode() {
     _password="$(grep "server password" "${_oc}/pid")"
     _password="$(printf -- '%s' "${_password}" | awk '{ print $3 }')"
 
-    export BOT_LLM_HOST="${_listening_on_hostname}"
+    export BOT_LLM_HOSTNAME="${_listening_on_hostname}"
     export BOT_LLM_PORT="${_listening_on_port}"
     export BOT_LLM_SCHEME="${_listening_on_scheme}"
     export BOT_LLM_PASSWORD="${_password}"

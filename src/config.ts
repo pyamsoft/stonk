@@ -35,7 +35,8 @@ export interface BotConfig {
   healthCheckBearerTokens: ReadonlyArray<string>;
 
   // LLM
-  llmHost: string;
+  llmScheme: string;
+  llmHostname: string;
   llmPort: number;
   llmPassword: string;
 }
@@ -80,7 +81,8 @@ export const sourceConfig = function (): BotConfig {
       .map((s) => s.trim())
       .filter((s) => s),
 
-    llmHost: process.env.BOT_LLM_HOST || "",
+    llmScheme: process.env.BOT_LLM_SCHEME || "",
+    llmHostname: process.env.BOT_LLM_HOSTNAME || "",
     llmPort: tryParseInt(process.env.BOT_LLM_PORT || "", 0),
     llmPassword: process.env.BOT_LLM_PASSWORD || "",
   });

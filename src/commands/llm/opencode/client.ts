@@ -1,3 +1,5 @@
+import { tmpdir } from "node:os";
+
 import {
   OpenCode,
   SessionExecutionFailed,
@@ -6,9 +8,11 @@ import {
   SessionExecutionSucceeded,
   V2EventServerConnected,
 } from "@opencode/client/promise";
+
 import { Logger } from "../../../bot/logger";
 import { LLMProvider } from "../provider/provider";
-import { tmpdir } from "node:os";
+import { LLMProviderOptions } from "../provider/options";
+import { newNoOpLLMProvider, validateClientOptions } from "../provider/client";
 
 type LLMEventListeners = AsyncIterable<
   | SessionExecutionFailed
@@ -22,14 +26,13 @@ type EventuallyPromise<T> = { eventually: Promise<T> };
 
 export const createOpenCodeLLMProvider = async function (
   logger: Logger,
-  options: {
-    scheme: "http" | "https";
-    hostname: string;
-    port: number;
-    password: string;
-  },
+  options: LLMProviderOptions,
 ): Promise<LLMProvider> {
   const { scheme, hostname, password, port } = options;
+  if (!validateClientOptions(logger, options)) {
+    return newNoOpLLMProvider(logger);
+  }
+
   logger.log(
     `Connect opencode server running on ${scheme}://${hostname}:${port}`,
   );
@@ -72,7 +75,9 @@ export const createOpenCodeLLMProvider = async function (
             `${event.data.error.type}: [${event.data.sessionID}] ${event.data.error.message}`,
           );
         case "session.execution.interrupted":
-          throw new Error(`OpenCode API Interrupted [${event.data.sessionID}] ${event.data.reason}`);
+          throw new Error(
+            `OpenCode API Interrupted [${event.data.sessionID}] ${event.data.reason}`,
+          );
         case "session.execution.started":
           logger.log("OpenCode session started: ", event.data.sessionID);
       }
@@ -92,7 +97,7 @@ export const createOpenCodeLLMProvider = async function (
     // Watch events BEFORE PROMPTING
     const eventually = await new Promise<EventuallyPromise<void>>((resolve) => {
       const completed = eventListenerCompleted(eventListener, () => {
-        logger.log("Connected to OpenCode")
+        logger.log("Connected to OpenCode");
         resolve({ eventually: completed });
       });
     });
