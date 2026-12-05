@@ -38,6 +38,53 @@ _run_opencode() {
     opencode serve --hostname 127.0.0.1 --port 4096 >"${_oc}/pid" &
   __opencode_pid="$!"
 
+  # Wait for the server to launch and print it's port and password
+  _setup=0
+  while 1; do
+    if [ ! -f "${_oc}/pid" ]; then
+      break
+    fi
+
+    _server_listen=0
+    _server_password=0
+
+    if grep -q "server listening on " "${_oc}/pid"; then
+      _server_listen=1
+    fi
+
+    if grep -q "server password " "${_oc}/pid"; then
+      _server_password=1
+    fi
+
+    if [ "${_server_listen}" -eq 1 ] && [ "${_server_password}" -eq 1 ]; then
+      _setup=1
+      break
+    fi
+
+    unset _server_listen
+    unset _server_password
+
+    sleep 1
+  done
+  unset _server_listen
+  unset _server_password
+
+  if [ "${_setup}" -eq 1 ]; then
+    _listening_on="$(grep "server listening on" "${_oc}/pid")"
+    _listening_on="$(printf -- '%s' "${_listening_on}" | awk '{ print $4 }')"
+
+    _password="$(grep "server password" "${_oc}/pid")"
+    _password="$(printf -- '%s' "${_password}" | awk '{ print $3 }')"
+
+    _log "LISTEN: ${_listening_on}"
+    _log "PASSWORD: ${_password}"
+
+    unset _listening_on
+    unset _password
+  fi
+
+  unset _setup
+
   unset _oc
   return 0
 }
