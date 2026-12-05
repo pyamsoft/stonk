@@ -18,6 +18,8 @@ type LLMEventListeners = AsyncIterable<
   | V2EventServerConnected
 >;
 
+type EventuallyPromise<T> = { eventually: Promise<T> };
+
 export const createOpenCodeLLMProvider = async function (
   logger: Logger,
   options: {
@@ -47,9 +49,13 @@ export const createOpenCodeLLMProvider = async function (
     },
   });
 
-  const eventListenerCompleted = async function (events: LLMEventListeners) {
+  const eventListenerCompleted = async function (
+    events: LLMEventListeners,
+    onConnected: () => void,
+  ) {
     for await (const event of events) {
       if (event.type === "server.connected") {
+        onConnected();
         continue;
       }
 
@@ -83,7 +89,11 @@ export const createOpenCodeLLMProvider = async function (
     eventListener: LLMEventListeners,
   ) {
     // Watch events BEFORE PROMPTING
-    const completed = eventListenerCompleted(eventListener);
+    const eventually = await new Promise<EventuallyPromise<void>>((resolve) => {
+      const completed = eventListenerCompleted(eventListener, () => {
+        resolve({ eventually: completed });
+      });
+    });
 
     try {
       await opencode.session.prompt({
@@ -92,7 +102,7 @@ export const createOpenCodeLLMProvider = async function (
       });
 
       // Await prompt response
-      await completed;
+      await eventually.eventually;
     } finally {
       abortController.abort();
     }

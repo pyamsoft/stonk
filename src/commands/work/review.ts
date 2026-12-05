@@ -46,9 +46,9 @@ export const performCompanyReview = async function (
             
             You are performing due diligence on the related stock ticker: ${symbol}
             
-            Blah blah blah.
-            
-            Respond with something`,
+            No pleasantries, get to the point.
+            Do not ask any follow up questions.
+            Max of 1000 characters.`,
           );
 
           const reviewResponse = review ? `\n${review}` : "";
