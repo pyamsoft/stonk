@@ -87,18 +87,19 @@ _run_opencode() {
     _password="$(grep "server password" "${_oc}/pid")"
     _password="$(printf -- '%s' "${_password}" | awk '{ print $3 }')"
 
-    _log "SCHEME: ${_listening_on_scheme}"
-    _log "HOSTNAME: ${_listening_on_hostname}"
-    _log "PORT: ${_listening_on_port}"
+    export BOT_LLM_HOST="${_listening_on_hostname}"
+    export BOT_LLM_PORT="${_listening_on_port}"
+    export BOT_LLM_SCHEME="${_listening_on_scheme}"
+    export BOT_LLM_PASSWORD="${_password}"
 
     unset _listening_on_scheme
     unset _listening_on_port
     unset _listening_on_hostname
 
-    _log "PASSWORD: ${_password}"
-
     unset _listening_on
     unset _password
+
+    _log 'Recovered opencode server location and creds from running process sniff.'
   fi
 
   unset _setup
