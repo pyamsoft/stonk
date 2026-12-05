@@ -121,8 +121,18 @@ export const QuoteHandler: MessageHandler = {
     // Thus, it should be handled by an Extended handler
     //
     // Process as a set to de-dupe
-    const plainSymbols = new Set(quoteSymbols.filter((s) => !s.includes(":")));
     const extendedSymbols = parseExtendedSymbols(quoteSymbols);
+
+    // A review already includes the quote, so $MSFT $MSFT:review is one MSFT output
+    const plainSymbols = new Set(
+      quoteSymbols.filter(
+        (s) => !s.includes(":") && !extendedSymbols.reviews.includes(s),
+      ),
+    );
+
+    const orderedSymbols = [
+      ...new Set(quoteSymbols.map((s) => s.split(":")[0])),
+    ];
 
     logger.log("Handle quote message", {
       command: currentCommand,
@@ -139,19 +149,19 @@ export const QuoteHandler: MessageHandler = {
     ])
       .then(([quoteResults, recResults, reviewResults]) => {
         const combinedResults = {
-          ...reviewResults.initial,
           ...recResults,
           // Override with direct requests
           ...quoteResults,
+          ...reviewResults.initial,
         };
 
         const parsed = parseMixedResultToSendableMessage(
-          quoteSymbols,
+          orderedSymbols,
           combinedResults,
         );
 
         const toMessages = (r: Record<string, StockReview>) =>
-          parseMixedResultToSendableMessage(quoteSymbols, r);
+          parseMixedResultToSendableMessage(orderedSymbols, r);
 
         const followUps = reviewResults.followUps.map(
           (followUp): FollowUp =>
