@@ -186,8 +186,8 @@ importers:
   .:
     dependencies:
       '@opencode/client':
-        specifier: 2.4.4
-        version: 2.4.4(effect@4.1.0)
+        specifier: 2.4.5
+        version: 2.4.5(effect@4.1.0)
       discord.js:
         specifier: 14.28.1
         version: 14.28.1
@@ -380,8 +380,8 @@ packages:
       '@cfworker/json-schema':
         optional: true
 
-  '@opencode/client@2.4.4':
-    resolution: {integrity: sha512-e52ZchFrPBfdCWhAK8IvdxTxksRTrQJbvnH/JYMBxGQXHeWF39W71/BARPsIUJBhh0hANrMzUoHfFY4MLAqlgA==}
+  '@opencode/client@2.4.5':
+    resolution: {integrity: sha512-RSWFOP5I2EvG2FkIUp8n4Qu2sjG1pt8kb6HaAMU/KgWVWrsxjP/Xx6tzrdxKx5oGJG9go087ug4LwxdWuoXqEw==}
     peerDependencies:
       effect: 4.1.0
       solid-js: '>=1.9.0'
@@ -391,11 +391,11 @@ packages:
       solid-js:
         optional: true
 
-  '@opencode/protocol@2.4.4':
-    resolution: {integrity: sha512-ZGICmCCL3Ad8tBWOLa5flpd/u09Qvo96JUee8NDt1UR4XzHRD+jCZus37wWNDkZgISpF3QZvbKChNQgSxKjLxQ==}
+  '@opencode/protocol@2.4.5':
+    resolution: {integrity: sha512-3/RERxIP5cK001eJu69ydQG6G0wljILNgabcM47wSpsZ8eZSt50Px/HODQCkzdS0oYgccb8WlodyxBksU/8Gag==}
 
-  '@opencode/schema@2.4.4':
-    resolution: {integrity: sha512-2+Y6jR58lu4hHA9kXZqRrBlJmnTUPGqagQ1T5PBfIHreDAUrkuKv/aPQ3Lgx9Bpdp2YZJUO4N50KbFZL9Zo+bQ==}
+  '@opencode/schema@2.4.5':
+    resolution: {integrity: sha512-NdBSz9TDD7SdBYnCkESqCu9s8KC21CGDBsE1rYvwW6rfAEc10OGcHseHg9niWttSeiTMihujE8mtkwgv00o/3Q==}
 
   '@oxc-project/types@0.160.0':
     resolution: {integrity: sha512-gw4k9syEmnckbOgw2A2FU1TBDdX9hfwV9jEn/uio65pguPzwWiXQS3OIJDMEhv9m06tj9XiEe6RoD0YA+LgreA==}
@@ -1967,19 +1967,19 @@ snapshots:
     transitivePeerDependencies:
       - supports-color
 
-  '@opencode/client@2.4.4(effect@4.1.0)':
+  '@opencode/client@2.4.5(effect@4.1.0)':
     dependencies:
-      '@opencode/protocol': 2.4.4
-      '@opencode/schema': 2.4.4
+      '@opencode/protocol': 2.4.5
+      '@opencode/schema': 2.4.5
     optionalDependencies:
       effect: 4.1.0
 
-  '@opencode/protocol@2.4.4':
+  '@opencode/protocol@2.4.5':
     dependencies:
-      '@opencode/schema': 2.4.4
+      '@opencode/schema': 2.4.5
       effect: 4.1.0
 
-  '@opencode/schema@2.4.4':
+  '@opencode/schema@2.4.5':
     dependencies:
       '@standard-schema/spec': 1.1.0
       effect: 4.1.0

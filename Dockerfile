@@ -2,8 +2,7 @@ FROM node:24-slim
 
 WORKDIR /stonk-bot
 
-# Permissive umask
-RUN umask 0022
+ARG OPENCODE_VERSION=2.4.5
 
 # Copy src files
 COPY package.json ./
@@ -14,7 +13,7 @@ COPY eslint.config.mjs ./
 RUN corepack enable && pnpm install
 
 ## Install OpenCode sidecar
-RUN npm install -g @opencode/cli@2.4.4
+RUN npm install -g "@opencode/cli@${OPENCODE_VERSION}"
 
 # Copy entrypoint to root
 COPY docker_entrypoint.sh /
