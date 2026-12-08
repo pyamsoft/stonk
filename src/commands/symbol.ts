@@ -18,6 +18,22 @@ import { BotConfig } from "../config";
 
 const NUMBER_REGEX = /\d/;
 
+export const SYMBOL_OPTION_REC = "REC";
+export const SYMBOL_OPTION_REVIEW = "REVIEW";
+const SYMBOL_OPTIONS = [SYMBOL_OPTION_REC, SYMBOL_OPTION_REVIEW];
+
+const hasInvalidOptions = function (s: string): boolean {
+  const indexOfOptionsStart = s.indexOf(":");
+  if (indexOfOptionsStart <= -1) {
+    return false;
+  }
+
+  return s
+    .substring(indexOfOptionsStart + 1)
+    .split(",")
+    .some((o) => !SYMBOL_OPTIONS.includes(o.trim().toUpperCase()));
+};
+
 export interface SymbolCommand {
   isHelpCommand: boolean;
   symbols: ReadonlyArray<string>;
@@ -86,6 +102,15 @@ export const stringContentToSymbolList = function (
         return !NUMBER_REGEX.test(s);
       }
     });
+
+  if (filteredSymbols.some(hasInvalidOptions)) {
+    return {
+      ignore: false,
+      ignoreReason: "",
+      isHelpCommand: true,
+      symbols: [],
+    };
+  }
 
   let ignore = false;
   let ignoreReason = "";

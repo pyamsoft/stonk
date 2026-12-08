@@ -21,7 +21,11 @@ import {
 } from "../bot/message/MessageHandler";
 import { newLogger } from "../bot/logger";
 import { BotConfig } from "../config";
-import { SymbolCommand } from "./symbol";
+import {
+  SYMBOL_OPTION_REC,
+  SYMBOL_OPTION_REVIEW,
+  SymbolCommand,
+} from "./symbol";
 import { findQuotesForSymbols } from "./work/quote";
 import { lookupRecommendations } from "./work/recommend";
 import { performCompanyReview } from "./work/review";
@@ -62,8 +66,8 @@ const parseExtendedSymbols = function (
 
     const justSymbol = symbol.substring(0, indexOfOptionsStart);
     const options = symbol.substring(indexOfOptionsStart + 1).split(",");
-    evaluateOption(justSymbol, options, recs, "REC");
-    evaluateOption(justSymbol, options, reviews, "REVIEW");
+    evaluateOption(justSymbol, options, recs, SYMBOL_OPTION_REC);
+    evaluateOption(justSymbol, options, reviews, SYMBOL_OPTION_REVIEW);
   }
 
   return {
