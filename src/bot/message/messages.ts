@@ -154,6 +154,14 @@ export const handleBotMessage = function (
     cache: MessageCache;
   },
 ) {
+  if (message.partial || optionalOldMessage?.partial) {
+    logger.warn("Message not cached, drop it: ", {
+      id: message.id,
+      eventType,
+    });
+    return;
+  }
+
   const msg = msgFromMessage(message);
   if (!validateMessage(config, msg)) {
     return;
