@@ -135,7 +135,6 @@ export const createOpenCodeLLMProvider = async function (
   };
 
   const controllers = new Set<AbortController>();
-  const events = new Set<LLMEventListeners>();
 
   const sendPrompt = async function (
     prompt: string,
@@ -144,16 +143,19 @@ export const createOpenCodeLLMProvider = async function (
     onText: ((fullText: string, delta: string) => void) | undefined,
   ) {
     // Watch events BEFORE PROMPTING
-    const eventually = await new Promise<EventuallyPromise<void>>((resolve) => {
-      const completed = eventListenerCompleted(
-        eventListener,
-        () => {
-          logger.log("Connected to OpenCode");
-          resolve({ eventually: completed });
-        },
-        onText,
-      );
-    });
+    const eventually = await new Promise<EventuallyPromise<void>>(
+      (resolve, reject) => {
+        const completed = eventListenerCompleted(
+          eventListener,
+          () => {
+            logger.log("Connected to OpenCode");
+            resolve({ eventually: completed });
+          },
+          onText,
+        );
+        completed.then(() => resolve({ eventually: completed }), reject);
+      },
+    );
 
     try {
       await opencode.session.prompt({
@@ -214,16 +216,16 @@ export const createOpenCodeLLMProvider = async function (
         types,
         signal: abortController.signal,
       });
-      events.add(eventListener);
 
       try {
         await sendPrompt(prompt, abortController, eventListener, onText);
+        return await readMostRecentResponse();
       } catch (e) {
         logger.error(e, "Error getting review from LLMProvider", { prompt });
         return "";
+      } finally {
+        controllers.delete(abortController);
       }
-
-      return await readMostRecentResponse();
     },
   } satisfies LLMProvider);
 };
