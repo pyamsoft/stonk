@@ -43,11 +43,8 @@ export interface BotConfig {
 }
 
 const tryParseInt = function (s: string, fallback: number): number {
-  try {
-    return parseInt(s);
-  } catch {
-    return fallback;
-  }
+  const parsed = parseInt(s, 10);
+  return Number.isNaN(parsed) ? fallback : parsed;
 };
 
 export const sourceConfig = function (): BotConfig {
