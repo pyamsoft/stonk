@@ -22,6 +22,26 @@ export const SYMBOL_OPTION_REC = "REC";
 export const SYMBOL_OPTION_REVIEW = "REVIEW";
 const SYMBOL_OPTIONS = [SYMBOL_OPTION_REC, SYMBOL_OPTION_REVIEW];
 
+export const stripPrefix = function (prefix: string, s: string): string {
+  let clean = s;
+  while (prefix && clean.startsWith(prefix)) {
+    clean = clean.substring(prefix.length);
+  }
+  return clean;
+};
+
+// Quotes start with the prefix only once, a double prefix is a lookup
+export const isQuoteToken = function (prefix: string, s: string): boolean {
+  const rest = s.substring(prefix.length);
+  return s.startsWith(prefix) && !!rest && !rest.startsWith(prefix);
+};
+
+export const isLookupToken = function (prefix: string, s: string): boolean {
+  const doubled = `${prefix}${prefix}`;
+  const rest = s.substring(doubled.length);
+  return s.startsWith(doubled) && !!rest && !rest.startsWith(prefix);
+};
+
 const hasInvalidOptions = function (s: string): boolean {
   const indexOfOptionsStart = s.indexOf(":");
   if (indexOfOptionsStart <= -1) {
@@ -48,7 +68,7 @@ const stringContentToArray = function (
 ): Omit<SymbolCommand, "ignore" | "ignoreReason"> {
   const { prefix } = config;
   // This is just the prefix
-  if (content.split("").every((s) => s === prefix)) {
+  if (content.split(prefix).every((s) => s === "")) {
     return {
       isHelpCommand: true,
       symbols: [],
@@ -86,22 +106,9 @@ export const stringContentToSymbolList = function (
 
   const filteredSymbols = symbols
     // Must start with the prefix and be more than just the prefix string
-    .filter((s) => s.indexOf(prefix) === 0 && s.length > 1)
-    .filter((s) => {
-      // Has options, split up first then check symbol
-      if (s.indexOf(":") > 0) {
-        const splitUp = s.split(":");
-        if (splitUp.length <= 0) {
-          return false;
-        }
-
-        // A symbol cannot be numbers
-        const symbol = s.split(":")[0];
-        return !NUMBER_REGEX.test(symbol);
-      } else {
-        return !NUMBER_REGEX.test(s);
-      }
-    });
+    .filter((s) => s.startsWith(prefix) && s.length > prefix.length)
+    // A symbol cannot be numbers
+    .filter((s) => !NUMBER_REGEX.test(stripPrefix(prefix, s).split(":")[0]));
 
   if (filteredSymbols.some(hasInvalidOptions)) {
     return {

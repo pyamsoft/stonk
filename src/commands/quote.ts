@@ -25,6 +25,8 @@ import {
   SYMBOL_OPTION_REC,
   SYMBOL_OPTION_REVIEW,
   SymbolCommand,
+  isQuoteToken,
+  stripPrefix,
 } from "./symbol";
 import { findQuotesForSymbols } from "./work/quote";
 import { lookupRecommendations } from "./work/recommend";
@@ -96,22 +98,8 @@ export const QuoteHandler: MessageHandler = {
     const { symbols } = currentCommand;
 
     const quoteSymbols = symbols
-      .filter((s) => {
-        // Quote lookups start with the prefix only once, a double prefix is a lookup
-        return s[0] === prefix && !!s[1] && s[1] !== prefix;
-      })
-      // Remove spaces
-      .map((s) => s.trim())
-      // Uppercase
-      .map((s) => s.toUpperCase())
-      // Remove PREFIX
-      .map((s) => {
-        let cleanSymbol = s;
-        while (cleanSymbol.startsWith(prefix)) {
-          cleanSymbol = cleanSymbol.substring(1);
-        }
-        return cleanSymbol;
-      });
+      .filter((s) => isQuoteToken(prefix, s))
+      .map((s) => stripPrefix(prefix, s.trim()).toUpperCase());
 
     // No quotes, don't handle
     if (quoteSymbols.length <= 0) {

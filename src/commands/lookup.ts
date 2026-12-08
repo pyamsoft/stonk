@@ -21,7 +21,7 @@ import {
 } from "../bot/message/MessageHandler";
 import { newLogger } from "../bot/logger";
 import { BotConfig } from "../config";
-import { SymbolCommand } from "./symbol";
+import { isLookupToken, stripPrefix, SymbolCommand } from "./symbol";
 import { findQuotesForSymbols } from "./work/quote";
 import { lookupSymbolForName } from "./work/lookup";
 import { parseMixedResultToSendableMessage } from "./parsers";
@@ -48,12 +48,7 @@ export const LookupHandler: MessageHandler = {
     const { prefix } = config;
     const { symbols } = currentCommand;
 
-    const lookupQueries = symbols.filter((s) => {
-      // Quote lookups have a double prefix
-      return (
-        s[0] === prefix && !!s[1] && s[1] === prefix && s[2] && s[2] !== prefix
-      );
-    });
+    const lookupQueries = symbols.filter((s) => isLookupToken(prefix, s));
 
     // No queries, don't handle
     if (lookupQueries.length <= 0) {
@@ -67,16 +62,13 @@ export const LookupHandler: MessageHandler = {
 
     const queryMap: Record<string, boolean> = {};
     for (const query of lookupQueries) {
-      let cleanQuery = query.trim();
-      while (cleanQuery.startsWith(prefix)) {
-        cleanQuery = cleanQuery.substring(1);
-      }
-      queryMap[cleanQuery] = true;
+      queryMap[stripPrefix(prefix, query.trim())] = true;
     }
 
     return lookupSymbolForName(Object.keys(queryMap), (symbols) =>
       findQuotesForSymbols(symbols),
-    ).then(quotes => parseMixedResultToSendableMessage(symbols, quotes))
+    )
+      .then((quotes) => parseMixedResultToSendableMessage(symbols, quotes))
       .then((quotes) => messageHandlerOutput(quotes))
       .catch((e) => {
         logger.error(e, "Error getting lookup");
