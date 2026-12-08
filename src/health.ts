@@ -15,33 +15,35 @@
  */
 
 import { BotConfig } from "./config";
-import { QuoteHandler } from "./commands/quote";
+import { findQuotesForSymbols } from "./commands/work/quote";
 import { newLogger } from "./bot/logger";
 
 const logger = newLogger("HealthCheck");
 
+const HEALTH_CHECK_SYMBOL = "AAPL";
+
+const checkQuote = async function (symbol: string): Promise<boolean> {
+  try {
+    const quotes = await findQuotesForSymbols([symbol]);
+    const result = quotes[symbol];
+    return !!result && !!result.quote && !result.error;
+  } catch (e) {
+    logger.error(e, "Healthcheck quote failed");
+    return false;
+  }
+};
+
 const fireHealthCheck = function (
-  config: BotConfig,
   urls: ReadonlyArray<string>,
   methods: ReadonlyArray<RequestInit["method"]>,
   bearerTokens: ReadonlyArray<string>,
 ) {
-  // Check that AAPL returns some data.
+  // Check that HEALTH_CHECK_SYMBOL returns some data.
   // If it does, we are live and working
   // If it does not, we are dead
-  logger.log(`Attempt check AAPL`);
+  logger.log(`Attempt check ${HEALTH_CHECK_SYMBOL}`);
   Promise.resolve().then(async () => {
-    const check = await QuoteHandler.handle(config, {
-      currentCommand: {
-        symbols: ["$AAPL"],
-        isHelpCommand: false,
-        ignore: false,
-        ignoreReason: "",
-      },
-      oldCommand: undefined,
-    });
-
-    const success = !!(check && !check.error);
+    const success = await checkQuote(HEALTH_CHECK_SYMBOL);
 
     const work: Promise<unknown>[] = [];
     for (let i = 0; i < urls.length; ++i) {
@@ -86,7 +88,6 @@ export const registerPeriodicHealthCheck = function (config: BotConfig) {
   if (healthCheckUrls.length > 0) {
     timer = setInterval(() => {
       fireHealthCheck(
-        config,
         healthCheckUrls,
         healthCheckMethods,
         healthCheckBearerTokens,
@@ -94,7 +95,6 @@ export const registerPeriodicHealthCheck = function (config: BotConfig) {
     }, 60 * 1000);
 
     fireHealthCheck(
-      config,
       healthCheckUrls,
       healthCheckMethods,
       healthCheckBearerTokens,
