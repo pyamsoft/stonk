@@ -49,7 +49,7 @@ export const validateClientOptions = function (
   }
 
   if (!password.trim()) {
-    logger.warn(`Empty hostname ${password}`);
+    logger.warn("Empty password");
     return false;
   }
 
