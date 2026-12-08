@@ -41,9 +41,10 @@ export const lookupSymbolForName = function (
       for (const key of Object.keys(errors)) {
         const err = errors[key];
         if (err) {
-          const q = quotes[key];
-          q.quote = undefined;
-          q.error = err;
+          quotes[key] = {
+            quote: undefined,
+            error: err,
+          };
         }
       }
 
