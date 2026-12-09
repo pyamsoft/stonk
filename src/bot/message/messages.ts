@@ -217,7 +217,9 @@ export const handleBotMessage = function (
     }
   }
 
-  Promise.all(work).then((results) =>
-    sendMessageAfterParsing(results, msg, sendChannel, env),
-  );
+  Promise.all(work)
+    .then((results) => sendMessageAfterParsing(results, msg, sendChannel, env))
+    .catch((e) => {
+      logger.error(e, "Error handling message: ", logMsg(msg));
+    });
 };
