@@ -1,0 +1,4 @@
+minimumReleaseAgeExclude:
+  - '@opencode/client@2.6.4'
+  - '@opencode/protocol@2.6.4'
+  - '@opencode/schema@2.6.4'
